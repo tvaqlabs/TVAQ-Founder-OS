@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TVAQ Founder OS — Solo Founder & AI Co-Founder Command Dashboard</title>
+
+  <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            alabaster: '#F4EFEA',
+            stone: '#EAE2D8',
+            borderstone: '#DED4C8',
+            carbon: '#141413',
+            slatewarm: '#5A5752',
+            terracotta: '#C84B25',
+            deeprust: '#A63B1B',
+            sage: '#2E6F40',
+            sagebg: '#E6F2EA',
+            caution: '#9A6700',
+            cautionbg: '#FDF3DC',
+            alertbg: '#FCEAE4',
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* Base Architectural Styling */
+    html, body {
+      background-color: #F4EFEA;
+      color: #141413;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-kpi {
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-surface {
+      background-color: #FFFFFF;
+      border: 1px solid #DED4C8;
+      border-radius: 14px;
+    }
+
+    .stone-surface {
+      background-color: #EAE2D8;
+      border: 1px solid #DED4C8;
+      border-radius: 14px;
+    }
+
+    .hairline {
+      border-color: #DED4C8;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #EAE2D8;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #C84B25;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 19, 0.25);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #C84B25;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 19, 0.25);
+      cursor: pointer;
+    }
+
+    /* Mobile Safe Area Padding */
+    .pb-safe-nav {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    .mobile-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* Smooth View Transitions */
+    .module-view {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hide scrollbar for clean horizontal strips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-alabaster text-carbon min-h-screen">
+
+  <!-- Hidden File Input for JSON Import -->
+  <input id="jsonImportInput" type="file" accept="application/json,.json" class="hidden" onchange="handleImportJSON(event)" />
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden bg-carbon text-alabaster text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-slatewarm/40 transition-all">
+    <span id="toastMsg">Saved</span>
+  </div>
+
+  <!-- Budget Cap Editor Modal -->
+  <div id="budgetModal" class="fixed inset-0 z-50 hidden bg-carbon/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="card-surface w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b hairline pb-3">
+        <div>
+          <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-terracotta">Validation Capital Guardrail</span>
+          <h3 class="text-lg font-bold text-carbon">Edit Total Budget Cap</h3>
+        </div>
+        <button onclick="closeBudgetModal()" class="w-8 h-8 rounded-lg bg-stone hover:bg-carbon hover:text-white flex items-center justify-center text-xs font-bold transition">✕</button>
+      </div>
+      <form onsubmit="saveBudgetFromModal(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slatewarm mb-1.5">Total Validation Budget Cap (INR ₹)</label>
+          <input id="modalBudgetInput" type="number" min="1000" step="500" required class="w-full px-3.5 py-2.5 rounded-xl border hairline bg-alabaster font-mono text-base font-bold text-carbon focus:bg-white focus:outline-none focus:border-terracotta" />
+          <p class="text-[11px] text-slatewarm mt-1.5">Default NCR D2C validation cap is ₹15,000. Updates sync instantly to Top Bar, Cockpit, CFO Desk, and AI Advisor.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeBudgetModal()" class="px-4 py-2 rounded-xl border hairline bg-alabaster text-xs font-semibold hover:bg-stone transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-terracotta hover:bg-deeprust text-white text-xs font-bold transition">Update Cap</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- DESKTOP LEFT SIDEBAR (>= 1024px) -->
+  <!-- ========================================================================= -->
+  <aside class="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-[240px] bg-carbon text-alabaster border-r border-slatewarm/20 z-30">
+    <!-- Brand Wordmark -->
+    <div class="p-5 border-b border-white/10">
+      <div class="flex items-center justify-between">
+        <span class="font-display text-2xl font-bold tracking-[0.14em] text-alabaster">TVAQ</span>
+        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-terracotta text-white font-bold">OS v4</span>
+      </div>
+      <p class="text-[10px] font-mono tracking-[0.12em] text-alabaster/60 mt-1.5 uppercase">FRAGRANCE, REENGINEERED.</p>
+      <p class="text-[10px] text-alabaster/45 mt-0.5">Gurugram NCR · 3g Swivel Case</p>
+    </div>
+
+    <!-- 6 Module Links -->
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <button onclick="switchView('cockpit')" data-nav="cockpit" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition">
+        <span class="font-mono text-[10px] opacity-60">01</span>
+        <span>Executive Cockpit</span>
+      </button>
+      <button onclick="switchView('lab')" data-nav="lab" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition">
+        <span class="font-mono text-[10px] opacity-60">02</span>
+        <span>Market Fit &amp; Scent Lab</span>
+      </button>
+      <button onclick="switchView('content')" data-nav="content" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition">
+        <span class="font-mono text-[10px] opacity-60">03</span>
+        <span>Content-to-Cash</span>
+      </button>
+      <button onclick="switchView('funnel')" data-nav="funnel" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition">
+        <span class="font-mono text-[10px] opacity-60">04</span>
+        <span>Funnel Simulator</span>
+      </button>
+      <button onclick="switchView('cfo')" data-nav="cfo" class="sidebar-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition">
+        <span class="font-mono text-[10px] opacity-60">05</span>
+        <span>CFO Desk &amp; Ledger</span>
+      </button>
+      <button onclick="switchView('ai')" data-nav="ai" class="sidebar-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition">
+        <div class="flex items-center gap-3">
+          <span class="font-mono text-[10px] opacity-60">06</span>
+          <span>AI Co-Founder Desk</span>
+        </div>
+        <span id="sidebarPendingBadge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-terracotta text-white">3</span>
+      </button>
+    </nav>
+
+    <!-- Quick Actions -->
+    <div class="p-3 border-t border-white/10 space-y-2">
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="exportJSON()" class="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-alabaster transition">↓ Export</button>
+        <button onclick="triggerImportJSON()" class="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-alabaster transition">↑ Import</button>
+      </div>
+      <div id="resetWrapDesktop">
+        <button onclick="showResetConfirm('desktop')" class="w-full px-2.5 py-2 rounded-lg border border-white/15 hover:border-terracotta hover:text-terracotta text-[11px] font-semibold text-alabaster/70 transition">
+          Reset Demo Data
+        </button>
+      </div>
+      <div id="resetConfirmDesktop" class="hidden bg-terracotta/20 border border-terracotta/50 rounded-lg p-2 space-y-1.5">
+        <p class="text-[10px] text-alabaster font-semibold text-center">Reset all local data?</p>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="confirmResetDemo()" class="py-1 rounded bg-terracotta text-white text-[10px] font-bold">Yes, Reset</button>
+          <button onclick="cancelResetConfirm('desktop')" class="py-1 rounded bg-white/15 text-white text-[10px] font-semibold">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN SHELL (TOP BAR + MODULE CONTENT) -->
+  <!-- ========================================================================= -->
+  <div class="lg:pl-[240px] min-h-screen flex flex-col">
+
+    <!-- Persistent Top Bar -->
+    <header class="sticky top-0 z-20 bg-alabaster/95 backdrop-blur-md border-b hairline px-3 sm:px-5 py-2.5">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+
+        <!-- Left: Mobile Brand + Phase Selector -->
+        <div class="flex items-center gap-2.5">
+          <div class="lg:hidden flex items-center gap-1.5 pr-2 border-r hairline">
+            <span class="font-display text-lg font-bold tracking-[0.12em] text-carbon">TVAQ</span>
+            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-terracotta text-white font-bold">OS</span>
+          </div>
+
+          <select id="phaseSelector" onchange="updatePhase(this.value)" class="px-2.5 py-1.5 rounded-lg bg-white border hairline text-xs font-semibold text-carbon focus:outline-none focus:border-terracotta cursor-pointer max-w-[190px] sm:max-w-none truncate">
+            <option value="Phase 0: Foundation & Lab Proof (Wks 1–3)">Phase 0 · Lab Proof (Wks 1–3)</option>
+            <option value="Phase 1: Founding 100 & Co-Creation (Wks 4–7)">Phase 1 · Founding 100 (Wks 4–7)</option>
+            <option value="Phase 2: Drop 01 Official D2C Launch (Wks 8–12)">Phase 2 · Drop 01 Launch (Wks 8–12)</option>
+            <option value="Phase 3: Drop 02 & Nykaa Expansion (Mos 4–6)">Phase 3 · Drop 02 &amp; Nykaa (Mos 4–6)</option>
+            <option value="Phase 4: Selective Q-Comm & Defense (Mos 6+)">Phase 4 · Q-Comm &amp; Defense (Mos 6+)</option>
+          </select>
+        </div>
+
+        <!-- Right: Budget Pill, Pending AI, IST Clock, Export/Import -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- Clickable Budget Cap Pill -->
+          <button onclick="openBudgetModal()" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white border hairline hover:border-terracotta transition text-left group">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-mono font-bold tabular-nums">
+                <span id="topBudgetText" class="text-carbon">₹0 / ₹15,000</span>
+                <span class="text-[10px] font-sans font-bold text-terracotta group-hover:underline">Edit</span>
+              </div>
+              <div class="w-24 sm:w-28 h-1.5 bg-stone rounded-full overflow-hidden">
+                <div id="topBudgetBar" class="h-full bg-sage transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+          </button>
+
+          <!-- Pending AI Approvals Badge -->
+          <button onclick="switchView('ai')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-carbon text-alabaster hover:bg-terracotta transition text-xs font-semibold">
+            <span class="hidden sm:inline">AI Queue</span>
+            <span id="topPendingBadge" class="font-mono text-[11px] font-bold bg-terracotta px-1.5 py-0.5 rounded text-white">3</span>
+          </button>
+
+          <!-- Live IST Clock -->
+          <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone/70 border hairline text-[11px] font-mono font-semibold text-carbon tabular-nums">
+            <span class="w-1.5 h-1.5 rounded-full bg-sage animate-pulse"></span>
+            <span id="istClock">--:--:-- IST</span>
+          </div>
+
+          <!-- Mobile Export / Import -->
+          <div class="flex lg:hidden items-center gap-1">
+            <button onclick="exportJSON()" title="Export JSON Backup" class="px-2 py-1.5 rounded-lg bg-white border hairline text-[11px] font-bold text-carbon hover:border-terracotta">↓</button>
+            <button onclick="triggerImportJSON()" title="Import JSON Backup" class="px-2 py-1.5 rounded-lg bg-white border hairline text-[11px] font-bold text-carbon hover:border-terracotta">↑</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 px-3 sm:px-6 py-5 max-w-7xl w-full mx-auto pb-safe-nav lg:pb-10">
+
+      <!-- =================================================================== -->
+      <!-- MODULE 01: EXECUTIVE COCKPIT -->
+      <!-- =================================================================== -->
+      <section id="view-cockpit" class="module-view space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-terracotta">01 · Executive Cockpit</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-carbon mt-0.5">Solo Founder Command Center</h1>
+          </div>
+          <p class="text-xs text-slatewarm">Hardware: 61.0 × 27.0 × 12.0 mm Rev 04 Swivel Case · 3g BPA-NI Tin</p>
+        </div>
+
+        <!-- 5 Real-Time KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5">
+          <!-- KPI 1: Budget & Runway -->
+          <div class="card-surface p-4 flex flex-col justify-between space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slatewarm">Budget &amp; Runway</span>
+              <button onclick="openBudgetModal()" class="text-[10px] font-bold text-terracotta hover:underline">Edit Budget</button>
+            </div>
+            <div>
+              <div id="kpiRunwayVal" class="font-kpi text-2xl font-bold tabular-nums text-carbon">₹0</div>
+              <p id="kpiBudgetSub" class="text-[11px] text-slatewarm font-mono mt-0.5">Spent ₹0 / ₹15,000</p>
+            </div>
+            <div class="h-1.5 bg-stone rounded-full overflow-hidden">
+              <div id="kpiBudgetBar" class="h-full bg-sage transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- KPI 2: Lab Prototypes -->
+          <div onclick="switchView('lab')" class="card-surface p-4 flex flex-col justify-between space-y-2.5 cursor-pointer hover:border-carbon/40 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slatewarm">Lab Prototypes</span>
+              <span class="text-[10px] font-bold text-sage">Lab →</span>
+            </div>
+            <div>
+              <div class="font-kpi text-2xl font-bold tabular-nums text-carbon">
+                <span id="kpiLabApproved">1</span><span class="text-sm font-semibold text-slatewarm"> / <span id="kpiLabTotal">4</span> Approved</span>
+              </div>
+              <p class="text-[11px] text-slatewarm mt-0.5">45°C/72h thermal gate</p>
+            </div>
+            <div class="h-1.5 bg-stone rounded-full overflow-hidden">
+              <div id="kpiLabBar" class="h-full bg-sage transition-all" style="width: 25%"></div>
+            </div>
+          </div>
+
+          <!-- KPI 3: Founding 100 Waitlist -->
+          <div class="card-surface p-4 flex flex-col justify-between space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slatewarm">Founding 100</span>
+              <button onclick="toggleKpiEdit('founding')" class="text-[10px] font-bold text-terracotta hover:underline">Edit</button>
+            </div>
+            <div id="kpiFoundingDisplay" class="flex items-center justify-between">
+              <div>
+                <div class="font-kpi text-2xl font-bold tabular-nums text-carbon"><span id="kpiFoundingVal">34</span><span class="text-xs text-slatewarm font-normal"> / 100</span></div>
+                <p class="text-[11px] text-slatewarm mt-0.5">Target: 100 testers</p>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="stepKpi('founding100', -1)" class="w-8 h-8 rounded-lg bg-stone hover:bg-carbon hover:text-white font-bold text-sm transition">−</button>
+                <button onclick="stepKpi('founding100', 1)" class="w-8 h-8 rounded-lg bg-terracotta hover:bg-deeprust text-white font-bold text-sm transition">+</button>
+              </div>
+            </div>
+            <div id="kpiFoundingEdit" class="hidden flex items-center gap-1.5">
+              <input id="kpiFoundingInput" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border hairline bg-alabaster font-mono text-sm font-bold" />
+              <button onclick="saveKpiEdit('founding')" class="px-2.5 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold">Save</button>
+            </div>
+            <div class="h-1.5 bg-stone rounded-full overflow-hidden">
+              <div id="kpiFoundingBar" class="h-full bg-terracotta transition-all" style="width: 34%"></div>
+            </div>
+          </div>
+
+          <!-- KPI 4: Scent Quiz Completions -->
+          <div class="card-surface p-4 flex flex-col justify-between space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slatewarm">Scent Quiz</span>
+              <button onclick="toggleKpiEdit('quiz')" class="text-[10px] font-bold text-terracotta hover:underline">Edit</button>
+            </div>
+            <div id="kpiQuizDisplay" class="flex items-center justify-between">
+              <div>
+                <div id="kpiQuizVal" class="font-kpi text-2xl font-bold tabular-nums text-carbon">142</div>
+                <p class="text-[11px] text-slatewarm mt-0.5">Identity completions</p>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="stepKpi('quizCompletions', -1)" class="w-8 h-8 rounded-lg bg-stone hover:bg-carbon hover:text-white font-bold text-sm transition">−</button>
+                <button onclick="stepKpi('quizCompletions', 1)" class="w-8 h-8 rounded-lg bg-terracotta hover:bg-deeprust text-white font-bold text-sm transition">+</button>
+              </div>
+            </div>
+            <div id="kpiQuizEdit" class="hidden flex items-center gap-1.5">
+              <input id="kpiQuizInput" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border hairline bg-alabaster font-mono text-sm font-bold" />
+              <button onclick="saveKpiEdit('quiz')" class="px-2.5 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold">Save</button>
+            </div>
+            <div class="h-1.5 bg-stone rounded-full overflow-hidden">
+              <div class="h-full bg-carbon transition-all" style="width: 71%"></div>
+            </div>
+          </div>
+
+          <!-- KPI 5: Drop 02 Total Votes -->
+          <div onclick="switchView('lab')" class="card-surface p-4 flex flex-col justify-between space-y-2.5 cursor-pointer hover:border-carbon/40 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slatewarm">Drop 02 Votes</span>
+              <span class="text-[10px] font-bold text-terracotta">Vote Board →</span>
+            </div>
+            <div>
+              <div id="kpiVotesVal" class="font-kpi text-2xl font-bold tabular-nums text-carbon">218</div>
+              <p class="text-[11px] text-slatewarm mt-0.5">Target: 200+ signal</p>
+            </div>
+            <div class="h-1.5 bg-stone rounded-full overflow-hidden">
+              <div id="kpiVotesBar" class="h-full bg-terracotta transition-all" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Grid: Manual Task Manager + Top 5 Launch Risk Radar -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Manual Task Manager -->
+          <div class="lg:col-span-7 card-surface p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b hairline pb-3">
+              <div>
+                <h2 class="text-base font-bold text-carbon">Founder Task Manager</h2>
+                <p class="text-xs text-slatewarm">Manual priorities + AI-pushed campaign tasks.</p>
+              </div>
+              <div class="flex items-center gap-1 bg-stone/70 p-1 rounded-lg self-start sm:self-auto">
+                <button onclick="setTaskFilter('all')" data-tfilter="all" class="task-filter-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition">All</button>
+                <button onclick="setTaskFilter('open')" data-tfilter="open" class="task-filter-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition">Open</button>
+                <button onclick="setTaskFilter('done')" data-tfilter="done" class="task-filter-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition">Done</button>
+              </div>
+            </div>
+
+            <!-- Add Task Form -->
+            <form onsubmit="addTask(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="newTaskTitle" type="text" required placeholder="Add a concrete founder task..." class="sm:col-span-6 px-3 py-2 rounded-xl border hairline bg-alabaster text-xs font-medium focus:bg-white focus:outline-none focus:border-terracotta" />
+              <select id="newTaskPriority" class="sm:col-span-2 px-2.5 py-2 rounded-xl border hairline bg-alabaster text-xs font-bold">
+                <option value="P1">P1</option>
+                <option value="P2" selected>P2</option>
+                <option value="P3">P3</option>
+              </select>
+              <select id="newTaskModule" class="sm:col-span-2 px-2.5 py-2 rounded-xl border hairline bg-alabaster text-xs font-semibold">
+                <option value="Ops">Ops</option>
+                <option value="Lab">Lab</option>
+                <option value="Content">Content</option>
+                <option value="Growth">Growth</option>
+                <option value="CFO">CFO</option>
+              </select>
+              <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl bg-terracotta hover:bg-deeprust text-white text-xs font-bold transition">+ Add</button>
+            </form>
+
+            <!-- Task List -->
+            <div id="taskList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Toggleable Top 5 Launch Risk Radar -->
+          <div class="lg:col-span-5 card-surface p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between border-b hairline pb-3">
+              <div>
+                <h2 class="text-base font-bold text-carbon">Top 5 Launch Risk Radar</h2>
+                <p class="text-xs text-slatewarm">Tap to mark mitigated as gates close.</p>
+              </div>
+              <span id="riskCountBadge" class="text-[10px] font-mono font-bold px-2 py-1 rounded-lg bg-alertbg text-terracotta">5 Active</span>
+            </div>
+            <div id="riskList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- 5-Phase Intentional Launch Roadmap -->
+        <div class="card-surface p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b hairline pb-3">
+            <div>
+              <h2 class="text-base font-bold text-carbon">5-Phase Intentional Launch Roadmap</h2>
+              <p class="text-xs text-slatewarm">Check off Go/No-Go exit gates before advancing phases.</p>
+            </div>
+            <span class="text-[11px] font-mono font-semibold text-slatewarm">D2C-First · Gurugram NCR</span>
+          </div>
+          <div id="roadmapGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 02: MARKET FIT & SCENT LAB -->
+      <!-- =================================================================== -->
+      <section id="view-lab" class="module-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-terracotta">02 · Market Fit &amp; Scent Lab</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-carbon mt-0.5">Formulation, Voting &amp; Whitespace</h1>
+          </div>
+          <p class="text-xs text-slatewarm">52–58°C Drop Point · 10–18% IFRA Load · BPA-NI Aluminium Tins</p>
+        </div>
+
+        <!-- Editable Prototype Lab Tracker + Drop 02 Vote Board -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Prototype Lab Tracker -->
+          <div class="xl:col-span-7 card-surface p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b hairline pb-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-base font-bold text-carbon">Prototype Lab Tracker</h2>
+                  <span id="protoSummaryBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-stone text-carbon">1 Approved / 4 Total</span>
+                </div>
+                <p class="text-xs text-slatewarm mt-0.5">Tap status pill to cycle, or add, edit &amp; delete prototypes inline.</p>
+              </div>
+              <button onclick="openAddProtoForm()" class="px-3.5 py-2 rounded-xl bg-terracotta hover:bg-deeprust text-white text-xs font-bold transition self-start sm:self-auto shrink-0">
+                + Add Prototype
+              </button>
+            </div>
+
+            <!-- Inline Add Prototype Form -->
+            <div id="addProtoFormWrap" class="hidden stone-surface p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-terracotta">New Scent Prototype</span>
+                <button type="button" onclick="closeAddProtoForm()" class="text-xs font-bold text-slatewarm hover:text-carbon">✕</button>
+              </div>
+              <form onsubmit="saveNewProto(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
+                <input id="newProtoCode" type="text" required placeholder="Code (e.g. TVAQ-05)" class="sm:col-span-3 px-3 py-2 rounded-lg bg-white border hairline font-mono font-bold uppercase focus:outline-none focus:border-terracotta" />
+                <input id="newProtoName" type="text" required placeholder="Name (e.g. Petrichor & Clay)" class="sm:col-span-5 px-3 py-2 rounded-lg bg-white border hairline font-semibold focus:outline-none focus:border-terracotta" />
+                <select id="newProtoStatus" class="sm:col-span-4 px-2.5 py-2 rounded-lg bg-white border hairline font-bold">
+                  <option value="Formulating">Formulating</option>
+                  <option value="Stability Test">Stability Test</option>
+                  <option value="Approved">Approved</option>
+                </select>
+                <input id="newProtoCue" type="text" required placeholder="Territory / Occasion & Notes" class="sm:col-span-6 px-3 py-2 rounded-lg bg-white border hairline focus:outline-none focus:border-terracotta" />
+                <input id="newProtoNote" type="text" placeholder="Optional Lab Note (e.g. 45°C/72h test)" class="sm:col-span-6 px-3 py-2 rounded-lg bg-white border hairline focus:outline-none focus:border-terracotta" />
+                <div class="sm:col-span-12 flex justify-end gap-2 pt-1">
+                  <button type="button" onclick="closeAddProtoForm()" class="px-3.5 py-1.5 rounded-lg border hairline bg-alabaster font-semibold">Cancel</button>
+                  <button type="submit" class="px-4 py-1.5 rounded-lg bg-terracotta hover:bg-deeprust text-white font-bold">Save Prototype</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Prototype Cards Grid -->
+            <div id="prototypeGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Drop 02 Community Vote Board -->
+          <div class="xl:col-span-5 card-surface p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b hairline pb-3">
+              <div>
+                <h2 class="text-base font-bold text-carbon">Drop 02 Vote Board</h2>
+                <p class="text-xs text-slatewarm">Auto-sorts Top 2 winners for limited refill drop.</p>
+              </div>
+              <span id="voteBoardTotal" class="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-stone text-carbon">218 Votes</span>
+            </div>
+            <div id="voteBoardList" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- 6-Platform India Solid Perfume Benchmark + Whitespace Chart -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-7 card-surface p-4 sm:p-5 space-y-3">
+            <div class="border-b hairline pb-3">
+              <h2 class="text-base font-bold text-carbon">6-Platform India Solid Perfume Benchmark</h2>
+              <p class="text-xs text-slatewarm">Accessible-luxury whitespace between ₹248–₹599 mass tins and ₹3,200–₹4,200 prestige.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse min-w-[540px]">
+                <thead>
+                  <tr class="border-b hairline text-[10px] font-mono uppercase text-slatewarm">
+                    <th class="py-2 pr-3">Platform</th>
+                    <th class="py-2 pr-3">Price Range</th>
+                    <th class="py-2 pr-3">₹ / Gram</th>
+                    <th class="py-2">TVAQ Strategic Takeaway</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-borderstone/60">
+                  <tr>
+                    <td class="py-2.5 pr-3 font-bold">Amazon India</td>
+                    <td class="py-2.5 pr-3 font-mono">₹229–₹379</td>
+                    <td class="py-2.5 pr-3 font-mono">₹8.42–₹23.33</td>
+                    <td class="py-2.5 text-slatewarm">Validates ₹299 refill entry; zero hardware differentiation.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-3 font-bold">Flipkart</td>
+                    <td class="py-2.5 pr-3 font-mono">₹399–₹1,499</td>
+                    <td class="py-2.5 pr-3 font-mono">₹23.30–₹60.00</td>
+                    <td class="py-2.5 text-slatewarm">Crowded dupe combos; avoid early margin erosion.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-3 font-bold text-terracotta">Nykaa</td>
+                    <td class="py-2.5 pr-3 font-mono">₹248–₹4,200</td>
+                    <td class="py-2.5 pr-3 font-mono">₹13.40–₹700.00</td>
+                    <td class="py-2.5 text-slatewarm">Clear ₹999–₹2,499 barbell gap; Phase 3 hero channel.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-3 font-bold">Purplle</td>
+                    <td class="py-2.5 pr-3 font-mono">₹249–₹599</td>
+                    <td class="py-2.5 pr-3 font-mono">₹14.95–₹49.92</td>
+                    <td class="py-2.5 text-slatewarm">High incumbent stockouts (&gt;80% OOS); ₹599/12g validated.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-3 font-bold">Zepto</td>
+                    <td class="py-2.5 pr-3 font-mono">₹1,819</td>
+                    <td class="py-2.5 pr-3 font-mono">₹37.90</td>
+                    <td class="py-2.5 text-slatewarm">Only 1 solid SKU (EM5 4-pack); strong gifting runway.</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 pr-3 font-bold">Blinkit</td>
+                    <td class="py-2.5 pr-3 font-mono">OOS</td>
+                    <td class="py-2.5 pr-3 font-mono">N/A</td>
+                    <td class="py-2.5 text-slatewarm">Wide-open Q-Comm whitespace for Case + 4 Kit (₹1,699).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="xl:col-span-5 card-surface p-4 sm:p-5 flex flex-col justify-between space-y-3">
+            <div class="border-b hairline pb-3">
+              <h2 class="text-base font-bold text-carbon">Price-per-Gram Whitespace (₹/g)</h2>
+              <p class="text-xs text-slatewarm">TVAQ Refills (₹83–₹99/g) sit cleanly above mass tins &amp; below luxury.</p>
+            </div>
+            <div class="relative h-56 w-full">
+              <canvas id="whitespaceChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6-Gate Scent Innovation Pipeline -->
+        <div class="card-surface p-4 sm:p-5 space-y-4">
+          <div class="border-b hairline pb-3">
+            <h2 class="text-base font-bold text-carbon">6-Gate Scent Innovation Pipeline</h2>
+            <p class="text-xs text-slatewarm">Tap any gate status pill to cycle Pending → In Progress → Pass.</p>
+          </div>
+          <div id="gatesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 03: CONTENT-TO-CASH ENGINE -->
+      <!-- =================================================================== -->
+      <section id="view-content" class="module-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-terracotta">03 · Content-to-Cash Engine</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-carbon mt-0.5">Social Pipeline &amp; AI Script Studio</h1>
+          </div>
+          <p class="text-xs text-slatewarm">Palette: Warm Alabaster · Deep Carbon · Kiln Terracotta</p>
+        </div>
+
+        <!-- 2026 India Beauty Social Benchmarks -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="stone-surface p-3.5">
+            <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">3-Sec Hook Rate</span>
+            <div class="font-kpi text-xl font-bold text-carbon mt-0.5">&gt; 35%</div>
+            <p class="text-[11px] text-slatewarm">Swivel click ASMR</p>
+          </div>
+          <div class="stone-surface p-3.5">
+            <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Avg Watch Time</span>
+            <div class="font-kpi text-xl font-bold text-carbon mt-0.5">&gt; 12s</div>
+            <p class="text-[11px] text-slatewarm">On 15–25s tactile Reels</p>
+          </div>
+          <div class="stone-surface p-3.5">
+            <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Save Rate</span>
+            <div class="font-kpi text-xl font-bold text-carbon mt-0.5">&gt; 4.0%</div>
+            <p class="text-[11px] text-slatewarm">Scent territory carousels</p>
+          </div>
+          <div class="stone-surface p-3.5">
+            <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Quiz → Waitlist</span>
+            <div class="font-kpi text-xl font-bold text-terracotta mt-0.5">&gt; 18%</div>
+            <p class="text-[11px] text-slatewarm">Bio link conversion</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Content Pipeline Board -->
+          <div class="xl:col-span-7 card-surface p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b hairline pb-3">
+              <div>
+                <h2 class="text-base font-bold text-carbon">Content Pipeline Board</h2>
+                <p class="text-xs text-slatewarm">Tap status pill to advance: Idea → Scripting → Shot → Posted.</p>
+              </div>
+              <button onclick="toggleAddContentForm()" class="px-3.5 py-2 rounded-xl bg-terracotta hover:bg-deeprust text-white text-xs font-bold transition self-start sm:self-auto">+ Add Content</button>
+            </div>
+
+            <!-- Filter Strip -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              <button onclick="setContentFilter('All')" data-cfilter="All" class="content-filter-btn px-3 py-1 rounded-lg text-xs font-bold transition shrink-0">All</button>
+              <button onclick="setContentFilter('Idea')" data-cfilter="Idea" class="content-filter-btn px-3 py-1 rounded-lg text-xs font-bold transition shrink-0">Idea</button>
+              <button onclick="setContentFilter('Scripting')" data-cfilter="Scripting" class="content-filter-btn px-3 py-1 rounded-lg text-xs font-bold transition shrink-0">Scripting</button>
+              <button onclick="setContentFilter('Shot')" data-cfilter="Shot" class="content-filter-btn px-3 py-1 rounded-lg text-xs font-bold transition shrink-0">Shot</button>
+              <button onclick="setContentFilter('Posted')" data-cfilter="Posted" class="content-filter-btn px-3 py-1 rounded-lg text-xs font-bold transition shrink-0">Posted</button>
+            </div>
+
+            <!-- Add Content Inline Form -->
+            <form id="addContentForm" onsubmit="saveNewContent(event)" class="hidden stone-surface p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
+              <input id="newContentTitle" type="text" required placeholder="Reel / Post Title..." class="sm:col-span-6 px-3 py-2 rounded-lg bg-white border hairline font-semibold focus:outline-none focus:border-terracotta" />
+              <select id="newContentFormat" class="sm:col-span-3 px-2.5 py-2 rounded-lg bg-white border hairline font-semibold">
+                <option value="15s Reel">15s Reel</option>
+                <option value="30s Storyteller">30s Storyteller</option>
+                <option value="IG Carousel">IG Carousel</option>
+                <option value="IG Story Poll">IG Story Poll</option>
+              </select>
+              <select id="newContentStage" class="sm:col-span-3 px-2.5 py-2 rounded-lg bg-white border hairline font-bold">
+                <option value="Idea">Idea</option>
+                <option value="Scripting">Scripting</option>
+                <option value="Shot">Shot</option>
+                <option value="Posted">Posted</option>
+              </select>
+              <div class="sm:col-span-12 flex justify-end gap-2">
+                <button type="button" onclick="toggleAddContentForm()" class="px-3 py-1.5 rounded-lg border hairline bg-alabaster font-semibold">Cancel</button>
+                <button type="submit" class="px-4 py-1.5 rounded-lg bg-terracotta text-white font-bold">Add to Board</button>
+              </div>
+            </form>
+
+            <!-- Content Cards -->
+            <div id="contentList" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- AI Script & Hook Generator -->
+          <div class="xl:col-span-5 card-surface p-4 sm:p-5 space-y-4">
+            <div class="border-b hairline pb-3">
+              <h2 class="text-base font-bold text-carbon">AI Script &amp; Hook Generator</h2>
+              <p class="text-xs text-slatewarm">Generate shoot-ready TVAQ scripts in seconds.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label class="block text-[10px] font-mono uppercase font-bold text-slatewarm mb-1">Content Angle</label>
+                <select id="scriptAngle" class="w-full px-3 py-2 rounded-xl border hairline bg-alabaster font-semibold">
+                  <option value="swivel">360° Swivel ASMR</option>
+                  <option value="heat">45°C Heat Lab Proof</option>
+                  <option value="clone">Clone vs Original</option>
+                  <option value="carry">Pocket Carry Ritual</option>
+                  <option value="vote">Drop 02 Vote</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono uppercase font-bold text-slatewarm mb-1">Format</label>
+                <select id="scriptFormat" class="w-full px-3 py-2 rounded-xl border hairline bg-alabaster font-semibold">
+                  <option value="15s Reel">15s Reel</option>
+                  <option value="30s Storyteller">30s Storyteller</option>
+                  <option value="IG Carousel">IG Carousel</option>
+                </select>
+              </div>
+            </div>
+            <button onclick="generateScript()" class="w-full py-2.5 rounded-xl bg-carbon hover:bg-terracotta text-alabaster text-xs font-bold transition">
+              Generate Shoot-Ready Script
+            </button>
+
+            <div id="scriptOutputWrap" class="stone-surface p-4 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono font-bold uppercase text-terracotta">Generated Script</span>
+                <button onclick="copyGeneratedScript()" class="px-2.5 py-1 rounded-lg bg-white border hairline hover:border-terracotta text-[11px] font-bold transition">Copy Script</button>
+              </div>
+              <div id="scriptOutput" class="space-y-2 text-carbon leading-relaxed whitespace-pre-line font-sans"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 04: PERFORMANCE & FULL-FUNNEL SIMULATOR -->
+      <!-- =================================================================== -->
+      <section id="view-funnel" class="module-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-terracotta">04 · Performance &amp; Full-Funnel Simulator</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-carbon mt-0.5">India D2C ROAS, RTO &amp; CM2 Model</h1>
+          </div>
+          <p class="text-xs text-slatewarm">Exact numeric inputs + sliders · Includes 18% GST &amp; COD RTO leakage</p>
+        </div>
+
+        <!-- Executive Verdict Banner -->
+        <div id="funnelVerdictBanner" class="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span id="funnelVerdictTag" class="text-[10px] font-mono font-bold uppercase tracking-wider">VERDICT</span>
+            <h2 id="funnelVerdictTitle" class="text-base font-bold mt-0.5">Calculating...</h2>
+          </div>
+          <p id="funnelVerdictSub" class="text-xs font-medium"></p>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Left: Controls -->
+          <div class="xl:col-span-5 card-surface p-4 sm:p-5 space-y-4">
+            <div class="border-b hairline pb-2.5">
+              <h2 class="text-base font-bold text-carbon">Funnel Inputs</h2>
+              <p class="text-xs text-slatewarm">Type exact numbers or drag sliders.</p>
+            </div>
+
+            <!-- AOV Presets -->
+            <div class="space-y-1.5">
+              <label class="block text-[10px] font-mono uppercase font-bold text-slatewarm">Hero Bundle AOV Preset (₹)</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button type="button" onclick="setAovPreset(1199)" class="aov-preset-btn px-2 py-1.5 rounded-lg border hairline bg-alabaster hover:border-terracotta text-[11px] font-bold">Case+1 ₹1,199</button>
+                <button type="button" onclick="setAovPreset(1399)" class="aov-preset-btn px-2 py-1.5 rounded-lg border hairline bg-alabaster hover:border-terracotta text-[11px] font-bold">Case+2 ₹1,399</button>
+                <button type="button" onclick="setAovPreset(1599)" class="aov-preset-btn px-2 py-1.5 rounded-lg border hairline bg-alabaster hover:border-terracotta text-[11px] font-bold">Case+3 ₹1,599</button>
+                <button type="button" onclick="setAovPreset(1699)" class="aov-preset-btn px-2 py-1.5 rounded-lg border hairline bg-alabaster hover:border-terracotta text-[11px] font-bold">Kit 4 ₹1,699</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span class="text-xs font-semibold text-slatewarm">Custom AOV (₹)</span>
+                <input id="simAovNum" type="number" min="299" max="5000" step="50" value="1399" oninput="syncFunnelInput('aov', this.value)" class="w-24 px-2.5 py-1 rounded-lg border hairline bg-alabaster font-mono text-xs font-bold text-right" />
+              </div>
+            </div>
+
+            <!-- Slider + Number Pairs -->
+            <div class="space-y-3 text-xs">
+              <!-- Ad Spend -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">Monthly Ad Spend (₹)</span>
+                  <input id="simSpendNum" type="number" min="5000" max="500000" step="1000" value="50000" oninput="syncFunnelInput('spend', this.value)" class="w-24 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono font-bold text-right" />
+                </div>
+                <input id="simSpendRange" type="range" min="5000" max="300000" step="5000" value="50000" oninput="syncFunnelInput('spend', this.value)" />
+              </div>
+
+              <!-- CPM -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">Meta CPM (₹)</span>
+                  <input id="simCpmNum" type="number" min="50" max="1000" step="10" value="180" oninput="syncFunnelInput('cpm', this.value)" class="w-24 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono font-bold text-right" />
+                </div>
+                <input id="simCpmRange" type="range" min="60" max="500" step="10" value="180" oninput="syncFunnelInput('cpm', this.value)" />
+              </div>
+
+              <!-- CTR -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">Link CTR (%)</span>
+                  <input id="simCtrNum" type="number" min="0.2" max="10" step="0.1" value="1.8" oninput="syncFunnelInput('ctr', this.value)" class="w-24 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono font-bold text-right" />
+                </div>
+                <input id="simCtrRange" type="range" min="0.5" max="5.0" step="0.1" value="1.8" oninput="syncFunnelInput('ctr', this.value)" />
+              </div>
+
+              <!-- CVR -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">Website CVR (%)</span>
+                  <input id="simCvrNum" type="number" min="0.2" max="15" step="0.1" value="2.5" oninput="syncFunnelInput('cvr', this.value)" class="w-24 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono font-bold text-right" />
+                </div>
+                <input id="simCvrRange" type="range" min="0.5" max="8.0" step="0.1" value="2.5" oninput="syncFunnelInput('cvr', this.value)" />
+              </div>
+
+              <!-- COD Share -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">COD Share (%)</span>
+                  <input id="simCodNum" type="number" min="0" max="100" step="1" value="40" oninput="syncFunnelInput('cod', this.value)" class="w-24 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono font-bold text-right" />
+                </div>
+                <input id="simCodRange" type="range" min="0" max="90" step="5" value="40" oninput="syncFunnelInput('cod', this.value)" />
+              </div>
+
+              <!-- RTO Rate on COD -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">RTO Rate on COD (%)</span>
+                  <input id="simRtoNum" type="number" min="0" max="60" step="1" value="12" oninput="syncFunnelInput('rto', this.value)" class="w-24 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono font-bold text-right" />
+                </div>
+                <input id="simRtoRange" type="range" min="0" max="45" step="1" value="12" oninput="syncFunnelInput('rto', this.value)" />
+              </div>
+
+              <!-- 60-Day Refill Repeat -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">60-Day Refill Repeat (%)</span>
+                  <input id="simRepeatNum" type="number" min="0" max="80" step="1" value="25" oninput="syncFunnelInput('repeat', this.value)" class="w-24 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono font-bold text-right" />
+                </div>
+                <input id="simRepeatRange" type="range" min="0" max="60" step="5" value="25" oninput="syncFunnelInput('repeat', this.value)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Computed Metrics + Waterfall Chart -->
+          <div class="xl:col-span-7 space-y-5">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="card-surface p-3.5">
+                <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Impressions / Clicks</span>
+                <div id="outImpClicks" class="font-kpi text-lg font-bold text-carbon mt-0.5 tabular-nums">0 / 0</div>
+                <p id="outCpc" class="text-[11px] font-mono text-slatewarm">CPC: ₹0</p>
+              </div>
+              <div class="card-surface p-3.5">
+                <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Delivered Orders</span>
+                <div id="outDelivered" class="font-kpi text-lg font-bold text-carbon mt-0.5 tabular-nums">0</div>
+                <p id="outGrossOrders" class="text-[11px] font-mono text-slatewarm">Gross: 0</p>
+              </div>
+              <div class="card-surface p-3.5">
+                <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Net Rev (Ex-18% GST)</span>
+                <div id="outNetRev" class="font-kpi text-lg font-bold text-carbon mt-0.5 tabular-nums">₹0</div>
+                <p class="text-[11px] font-mono text-slatewarm">Post-RTO realized</p>
+              </div>
+              <div class="card-surface p-3.5">
+                <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Post-RTO ROAS</span>
+                <div id="outRoas" class="font-kpi text-lg font-bold text-terracotta mt-0.5 tabular-nums">0.00x</div>
+                <p id="outTrueCac" class="text-[11px] font-mono text-slatewarm">True CAC: ₹0</p>
+              </div>
+              <div class="card-surface p-3.5">
+                <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Order-1 CM2</span>
+                <div id="outCm2" class="font-kpi text-lg font-bold mt-0.5 tabular-nums">₹0</div>
+                <p class="text-[11px] font-mono text-slatewarm">After COGS, Ship, RTO &amp; Ads</p>
+              </div>
+              <div class="card-surface p-3.5">
+                <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">60-Day LTV Profit</span>
+                <div id="outLtvProfit" class="font-kpi text-lg font-bold text-sage mt-0.5 tabular-nums">₹0</div>
+                <p class="text-[11px] font-mono text-slatewarm">Includes Duo Refill (₹549)</p>
+              </div>
+            </div>
+
+            <div class="card-surface p-4 sm:p-5 space-y-3">
+              <div class="border-b hairline pb-2.5">
+                <h3 class="text-sm font-bold text-carbon">Unit Economics Waterfall (Monthly ₹)</h3>
+                <p class="text-xs text-slatewarm">Net Realized Revenue → COGS &amp; Logistics → Ad Spend → Order-1 CM2 → 60d LTV Profit</p>
+              </div>
+              <div class="relative h-64 w-full">
+                <canvas id="funnelChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 05: CFO DESK (UNIT ECONOMICS & CASH LEDGER) -->
+      <!-- =================================================================== -->
+      <section id="view-cfo" class="module-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-terracotta">05 · CFO Desk</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-carbon mt-0.5">Validation Cash Ledger &amp; 8-SKU Unit Economics</h1>
+          </div>
+          <p class="text-xs text-slatewarm">All fields inline-editable · Auto-recalculates Ex-18% GST &amp; Breakeven CAC</p>
+        </div>
+
+        <!-- Editable Budget Cap Panel -->
+        <div class="card-surface p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b hairline pb-4">
+            <div>
+              <h2 class="text-base font-bold text-carbon">Validation Capital Guardrail</h2>
+              <p class="text-xs text-slatewarm">Update your total capital cap anytime; bar turns terracotta if exceeded.</p>
+            </div>
+            <form onsubmit="updateBudgetFromCfo(event)" class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-slatewarm whitespace-nowrap">Total Cap (₹):</label>
+              <input id="cfoBudgetCapInput" type="number" min="1000" step="500" required class="w-32 px-3 py-2 rounded-xl border hairline bg-alabaster font-mono text-sm font-bold text-carbon focus:bg-white focus:outline-none focus:border-terracotta" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-terracotta hover:bg-deeprust text-white text-xs font-bold transition whitespace-nowrap">Update Cap</button>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="stone-surface p-3.5">
+              <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Spent</span>
+              <div id="cfoSpentVal" class="font-kpi text-xl font-bold text-carbon mt-0.5 tabular-nums">₹0</div>
+            </div>
+            <div class="stone-surface p-3.5">
+              <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Committed</span>
+              <div id="cfoCommittedVal" class="font-kpi text-xl font-bold text-caution mt-0.5 tabular-nums">₹0</div>
+            </div>
+            <div class="stone-surface p-3.5">
+              <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Planned</span>
+              <div id="cfoPlannedVal" class="font-kpi text-xl font-bold text-slatewarm mt-0.5 tabular-nums">₹0</div>
+            </div>
+            <div class="stone-surface p-3.5">
+              <span class="text-[10px] font-mono uppercase text-slatewarm font-bold">Remaining Runway</span>
+              <div id="cfoRemainingVal" class="font-kpi text-xl font-bold text-sage mt-0.5 tabular-nums">₹0</div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-mono font-semibold">
+              <span class="text-slatewarm">Spent + Committed Burn Rate</span>
+              <span id="cfoBurnPct" class="text-carbon">0%</span>
+            </div>
+            <div class="h-2.5 bg-stone rounded-full overflow-hidden">
+              <div id="cfoBurnBar" class="h-full bg-sage transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline-Editable Validation Cash Ledger -->
+        <div class="card-surface p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b hairline pb-3">
+            <div>
+              <h2 class="text-base font-bold text-carbon">Validation Cash Ledger</h2>
+              <p class="text-xs text-slatewarm">Edit any cell directly; totals update live.</p>
+            </div>
+            <button onclick="addLedgerRow()" class="px-3.5 py-2 rounded-xl bg-carbon hover:bg-terracotta text-alabaster text-xs font-bold transition self-start sm:self-auto">+ Add Expense</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse min-w-[640px]">
+              <thead>
+                <tr class="border-b hairline text-[10px] font-mono uppercase text-slatewarm">
+                  <th class="py-2 pr-2">Description</th>
+                  <th class="py-2 pr-2 w-36">Category</th>
+                  <th class="py-2 pr-2 w-32">Status</th>
+                  <th class="py-2 pr-2 w-28 text-right">Amount (₹)</th>
+                  <th class="py-2 w-10 text-center">Del</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody" class="divide-y divide-borderstone/60"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Inline-Editable 8-SKU Launch Pricing & Unit Economics Table -->
+        <div class="card-surface p-4 sm:p-5 space-y-4">
+          <div class="border-b hairline pb-3">
+            <h2 class="text-base font-bold text-carbon">8-SKU Launch Pricing &amp; Unit Economics</h2>
+            <p class="text-xs text-slatewarm">Edit MRP, Landed COGS, or Ship+PG to recalculate Ex-18% GST Net Rev, GM %, CM1 &amp; Breakeven CAC.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse min-w-[780px]">
+              <thead>
+                <tr class="border-b hairline text-[10px] font-mono uppercase text-slatewarm">
+                  <th class="py-2 pr-2">SKU</th>
+                  <th class="py-2 pr-2 w-24">MRP (₹)</th>
+                  <th class="py-2 pr-2 w-24">Ex-18% GST</th>
+                  <th class="py-2 pr-2 w-24">COGS (₹)</th>
+                  <th class="py-2 pr-2 w-24">Ship+PG (₹)</th>
+                  <th class="py-2 pr-2">GM %</th>
+                  <th class="py-2 pr-2">CM1 (₹ / %)</th>
+                  <th class="py-2">Breakeven CAC</th>
+                </tr>
+              </thead>
+              <tbody id="skuTableBody" class="divide-y divide-borderstone/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 06: AI CO-FOUNDER DESK -->
+      <!-- =================================================================== -->
+      <section id="view-ai" class="module-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-terracotta">06 · AI Co-Founder Desk</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-carbon mt-0.5">Live Advisor, Campaign Planner &amp; Approvals</h1>
+          </div>
+          <button onclick="copyContextForGemini()" class="px-3.5 py-2 rounded-xl bg-carbon hover:bg-terracotta text-alabaster text-xs font-bold transition self-start sm:self-auto">
+            Copy Live Dashboard Context for Gemini ↗
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Smart Next-Step Advisor -->
+          <div class="xl:col-span-6 card-surface p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b hairline pb-3">
+              <div>
+                <h2 class="text-base font-bold text-carbon">Smart Next-Step Advisor</h2>
+                <p class="text-xs text-slatewarm">Reads live P1 tasks, lab approvals, budget cap &amp; Drop 02 votes.</p>
+              </div>
+              <button onclick="runAiAdvisor()" class="px-3.5 py-2 rounded-xl bg-terracotta hover:bg-deeprust text-white text-xs font-bold transition shrink-0">Analyze My Live State</button>
+            </div>
+            <div id="aiAdvisorOutput" class="space-y-2.5"></div>
+          </div>
+
+          <!-- 4-Week Launch Campaign Planner -->
+          <div class="xl:col-span-6 card-surface p-4 sm:p-5 space-y-4">
+            <div class="border-b hairline pb-3">
+              <h2 class="text-base font-bold text-carbon">4-Week Launch Campaign Planner</h2>
+              <p class="text-xs text-slatewarm">Generate a sprint and push all 4 tasks straight to Cockpit.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+              <select id="campFocus" class="sm:col-span-6 px-3 py-2 rounded-xl border hairline bg-alabaster font-semibold">
+                <option value="founding100">Founding 100 Waitlist Sprint</option>
+                <option value="drop01">Drop 01 Launch Blitz</option>
+                <option value="asmr">Swivel ASMR Viral Push</option>
+                <option value="drop02">Drop 02 Co-Creation Drive</option>
+              </select>
+              <select id="campBudget" class="sm:col-span-3 px-2.5 py-2 rounded-xl border hairline bg-alabaster font-semibold">
+                <option value="₹0 Organic">₹0 Organic</option>
+                <option value="₹15k Lean">₹15k Lean</option>
+                <option value="₹50k Growth">₹50k Growth</option>
+              </select>
+              <button onclick="generateCampaignPlan()" class="sm:col-span-3 px-3 py-2 rounded-xl bg-carbon hover:bg-terracotta text-alabaster font-bold transition">Generate Plan</button>
+            </div>
+            <div id="campaignPlanOutput" class="space-y-2"></div>
+            <button id="pushCampaignBtn" onclick="pushCampaignToTasks()" class="hidden w-full py-2.5 rounded-xl bg-terracotta hover:bg-deeprust text-white text-xs font-bold transition">
+              + Push All 4 Campaign Tasks to Executive Cockpit
+            </button>
+          </div>
+        </div>
+
+        <!-- Approval-First Autonomy Queue + Decision Log + Operating Cadence -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Approval Queue -->
+          <div class="xl:col-span-7 card-surface p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b hairline pb-3">
+              <div>
+                <h2 class="text-base font-bold text-carbon">Approval-First Autonomy Queue</h2>
+                <p class="text-xs text-slatewarm">AI drafts; you hold final sign-off before execution.</p>
+              </div>
+              <span id="queueCountBadge" class="text-[10px] font-mono font-bold px-2 py-1 rounded-lg bg-stone text-carbon">3 Pending</span>
+            </div>
+            <div id="approvalQueueList" class="space-y-2.5"></div>
+
+            <!-- Decision Log -->
+            <div class="pt-3 border-t hairline space-y-2">
+              <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-slatewarm">Founder Decision Log</h3>
+              <div id="decisionLogList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Founder Operating Cadence Checklist -->
+          <div class="xl:col-span-5 card-surface p-4 sm:p-5 space-y-4">
+            <div class="border-b hairline pb-3">
+              <h2 class="text-base font-bold text-carbon">Founder Operating Cadence</h2>
+              <p class="text-xs text-slatewarm">Repeatable Solo Founder + AI Co-Founder rhythm.</p>
+            </div>
+            <div id="cadenceList" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MOBILE FIXED BOTTOM NAVIGATION (< 1024px) -->
+  <!-- ========================================================================= -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-carbon text-alabaster border-t border-white/10 mobile-nav-safe">
+    <div class="grid grid-cols-6">
+      <button onclick="switchView('cockpit')" data-mnav="cockpit" class="mnav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition">
+        <span class="text-sm leading-none">◉</span>
+        <span>Cockpit</span>
+      </button>
+      <button onclick="switchView('lab')" data-mnav="lab" class="mnav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition">
+        <span class="text-sm leading-none">⚗</span>
+        <span>Lab</span>
+      </button>
+      <button onclick="switchView('content')" data-mnav="content" class="mnav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition">
+        <span class="text-sm leading-none">▶</span>
+        <span>Content</span>
+      </button>
+      <button onclick="switchView('funnel')" data-mnav="funnel" class="mnav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition">
+        <span class="text-sm leading-none">◷</span>
+        <span>Funnel</span>
+      </button>
+      <button onclick="switchView('cfo')" data-mnav="cfo" class="mnav-btn flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition">
+        <span class="text-sm leading-none">₹</span>
+        <span>CFO</span>
+      </button>
+      <button onclick="switchView('ai')" data-mnav="ai" class="mnav-btn relative flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition">
+        <span class="text-sm leading-none">✦</span>
+        <span>AI Desk</span>
+        <span id="mobilePendingDot" class="absolute top-1.5 right-3 w-2 h-2 rounded-full bg-terracotta"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================================= -->
+  <!-- APPLICATION LOGIC -->
+  <!-- ========================================================================= -->
+  <script>
+    const STORAGE_KEY = 'tvaq_founder_os_v4';
+
+    const DEFAULT_STATE = {
+      activeView: 'cockpit',
+      phase: 'Phase 0: Foundation & Lab Proof (Wks 1–3)',
+      budgetCap: 15000,
+      founding100: 34,
+      quizCompletions: 142,
+      tasks: [
+        { id: 't1', title: 'Send Rev 04 STEP/PDF to 3 NCR CNC/Zamac shops (<=₹160/case)', priority: 'P1', module: 'Ops', done: false },
+        { id: 't2', title: 'Run 45°C/72h thermal oven test on TVAQ-01 & TVAQ-03', priority: 'P1', module: 'Lab', done: false },
+        { id: 't3', title: 'Shoot 360° swivel lid ASMR 15s Reel in Warm Alabaster light', priority: 'P2', module: 'Content', done: false },
+        { id: 't4', title: 'Verify Legal Metrology 3g net-weight & INCI label draft', priority: 'P2', module: 'CFO', done: true },
+      ],
+      risks: [
+        { id: 'r1', title: '45°C Thermal Stability / Syneresis', desc: 'Wax slump or oil bleed in Indian summer transit.', mitigated: false },
+        { id: 'r2', title: 'Zamac / CNC Tooling Quote > ₹160/case', desc: 'Hardware cost overrun compresses CM1 below 60%.', mitigated: false },
+        { id: 'r3', title: 'COD / RTO Leakage > 12%', desc: 'Two-way shipping burn on unverified COD orders.', mitigated: false },
+        { id: 'r4', title: 'CDSCO & Legal Metrology 3g Label', desc: 'Missing IFRA allergen or net-weight compliance.', mitigated: false },
+        { id: 'r5', title: 'CAC > Order-1 CM1 Discipline', desc: 'Scaling paid ads before quiz/bundle CVR is proven.', mitigated: false },
+      ],
+      roadmap: [
+        { id: 'ph0', code: 'Phase 0', title: 'Foundation & Lab Proof', time: 'Wks 1–3', gate: 'Zero oil bleed at 45°C; Zamac quote <=₹160/case.', passed: false },
+        { id: 'ph1', code: 'Phase 1', title: 'Founding 100 & Co-Creation', time: 'Wks 4–7', gate: '>=70% tester satisfaction; 200+ Drop 02 votes.', passed: false },
+        { id: 'ph2', code: 'Phase 2', title: 'Drop 01 Official D2C Launch', time: 'Wks 8–12', gate: 'Positive Order-1 CM2; >=20% 60d refill repeat.', passed: false },
+        { id: 'ph3', code: 'Phase 3', title: 'Drop 02 & Nykaa Expansion', time: 'Mos 4–6', gate: '>=25% net contribution after Nykaa take-rate.', passed: false },
+        { id: 'ph4', code: 'Phase 4', title: 'Q-Comm Gifting & Defense', time: 'Mos 6+', gate: 'Proven metro velocity + dark-store buffer.', passed: false },
+      ],
+      prototypes: [
+        { id: 'p1', code: 'TVAQ-01', name: 'Mineral & Rain', cue: 'Cool Mineral & Ozone · Hot Commute, Post-Gym Reset', status: 'Stability Test', note: '0.4% Tocopherol + 2% tapioca starch for 40°C humidity' },
+        { id: 'p2', code: 'TVAQ-02', name: 'Solar Wood & Resin', cue: 'Architectural Dry Woods · Daily Work, Creative Focus', status: 'Formulating', note: '15% oil load; verify smooth 8°C winter payoff' },
+        { id: 'p3', code: 'TVAQ-03', name: 'Green Leaf & Vetiver', cue: 'Crisp Botanical & Root · Morning Walks, Outdoor Days', status: 'Stability Test', note: 'Pour at lowest congealing temp to lock green aldehydes' },
+        { id: 'p4', code: 'TVAQ-04', name: 'Warm Skin & Amber', cue: 'Intimate Skin & Resin · Dates, Evening, Close-Range', status: 'Approved', note: 'Zero oil bleed at 45°C/72h; silky second-skin melt' },
+      ],
+      votes: [
+        { id: 'v5', code: 'TVAQ-05', name: 'Petrichor & Wet Clay', votes: 48 },
+        { id: 'v6', code: 'TVAQ-06', name: 'Smoked Tea & Bergamot', votes: 42 },
+        { id: 'v7', code: 'TVAQ-07', name: 'Saffron & Dry Sandalwood', votes: 31 },
+        { id: 'v8', code: 'TVAQ-08', name: 'Crushed Fig & Green Stem', votes: 24 },
+        { id: 'v9', code: 'TVAQ-09', name: 'Sea Salt & Driftwood', votes: 22 },
+        { id: 'v10', code: 'TVAQ-10', name: 'Cardamom & Roasted Coffee', votes: 21 },
+        { id: 'v11', code: 'TVAQ-11', name: 'White Suede & Iris', votes: 16 },
+        { id: 'v12', code: 'TVAQ-12', name: 'Blood Orange & Black Pepper', votes: 14 },
+      ],
+      gates: [
+        { id: 'g1', name: 'Gate 1: Demand & Vote Signal', spec: 'Top 2 in Drop Poll (150+ votes) or #1 Founding 100 request.', status: 'Pass' },
+        { id: 'g2', name: 'Gate 2: Perfumer & Territory Brief', spec: '1-page brief, 12–16% IFRA load, oil ceiling <=₹18/3g.', status: 'Pass' },
+        { id: 'g3', name: 'Gate 3: Lab Stability & Tin Check', spec: '45°C/72h oven test + 8°C cold swipe + 14d BPA-NI tin.', status: 'In Progress' },
+        { id: 'g4', name: 'Gate 4: Founding 100 Blind Trial', spec: '20–30 testers across NCR/Mumbai/BLR; >=3.8/5 score.', status: 'Pending' },
+        { id: 'g5', name: 'Gate 5: Regulatory & Artwork Lock', spec: 'IFRA cert, BIS IS 4707, CDSCO & Legal Metrology 3g.', status: 'Pending' },
+        { id: 'g6', name: 'Gate 6: Limited Drop & Evergreen', spec: '200–300 unit drop; >=65% sell-through in 30 days.', status: 'Pending' },
+      ],
+      content: [
+        { id: 'c1', title: '360° Circular Swivel Lid ASMR Close-Up', format: '15s Reel', stage: 'Shot' },
+        { id: 'c2', title: 'Why 40°C Indian Heat Breaks Cheap Wax Perfumes', format: '30s Storyteller', stage: 'Scripting' },
+        { id: 'c3', title: '4 Olfactory Territories — Pick Your Carry Ritual', format: 'IG Carousel', stage: 'Posted' },
+        { id: 'c4', title: 'Drop 02 Poll: Petrichor vs Smoked Tea', format: 'IG Story Poll', stage: 'Idea' },
+      ],
+      ledger: [
+        { id: 'l1', desc: 'NCR CNC Prototype Deposit (Rev 04)', category: 'Hardware', status: 'Spent', amount: 4500 },
+        { id: 'l2', desc: 'BPA-NI 3g Aluminium Tin Sample Batch', category: 'Packaging', status: 'Spent', amount: 1800 },
+        { id: 'l3', desc: 'Fragrance Oil & Multi-Wax Lab Samples', category: 'R&D Lab', status: 'Committed', amount: 3200 },
+        { id: 'l4', desc: 'Domain & Static Hosting Setup', category: 'Tech', status: 'Spent', amount: 1200 },
+        { id: 'l5', desc: 'Packaging Mockup Prints & Mailer Test', category: 'Packaging', status: 'Planned', amount: 2400 },
+      ],
+      skus: [
+        { id: 's1', name: 'Single Refill (1×3g)', mrp: 299, cogs: 66, shipPg: 80 },
+        { id: 's2', name: 'Duo Refill (2×3g)', mrp: 549, cogs: 111, shipPg: 90 },
+        { id: 's3', name: '4-Refill Discovery Set (4×3g)', mrp: 999, cogs: 200, shipPg: 100 },
+        { id: 's4', name: 'Metal Case Alone (Anchor)', mrp: 999, cogs: 235, shipPg: 100 },
+        { id: 's5', name: 'Case + 1 Refill (3g)', mrp: 1199, cogs: 279, shipPg: 100 },
+        { id: 's6', name: 'Case + 2 Refills (6g)', mrp: 1399, cogs: 318, shipPg: 100 },
+        { id: 's7', name: 'Case + 3 Refills (9g)', mrp: 1599, cogs: 357, shipPg: 100 },
+        { id: 's8', name: 'Case + Discovery Kit (4×3g)', mrp: 1699, cogs: 394, shipPg: 110 },
+      ],
+      approvals: [
+        { id: 'a1', title: 'Lock Rev 04 Zamac RFQ with 3 NCR Shops', impact: 'Targets <=₹160/case at 1,000 MOQ', status: 'Pending' },
+        { id: 'a2', title: 'Launch Drop 02 IG Story Head-to-Head Poll', impact: 'Drives 100+ votes for TVAQ-05 vs TVAQ-06', status: 'Pending' },
+        { id: 'a3', title: 'Freeze 45°C/72h Thermal Stability Protocol', impact: 'Clears Gate 3 before Founding 100 dispatch', status: 'Pending' },
+      ],
+      decisionLog: [
+        { time: 'System Init', action: 'Loaded TVAQ Founder OS v4 defaults' },
+      ],
+      cadence: [
+        { id: 'cd1', rhythm: 'Weekly (Mon · 60m)', title: 'Growth, Funnel & Ops Pulse', desc: 'Review quiz completions, Drop 02 votes, RTO & stock.', done: false },
+        { id: 'cd2', rhythm: 'Bi-Weekly (Wed · 90m)', title: 'Content & Tactile Lab Sprint', desc: 'Shoot 4–6 Reels in Alabaster/Carbon/Terracotta palette.', done: false },
+        { id: 'cd3', rhythm: 'Monthly (Last Fri · 2h)', title: 'Unit Economics & Retention Audit', desc: 'Reconcile COGS, GST, CAC, CM1 & 60-day refill rate.', done: false },
+        { id: 'cd4', rhythm: 'Quarterly (Half Day)', title: 'Drop Planning & Gate Review', desc: 'Approve Drop 02/03 winners & compliance dossier.', done: false },
+      ],
+    };
+
+    let state = loadState();
+    let taskFilter = 'all';
+    let contentFilter = 'All';
+    let editingProtoId = null;
+    let deletingProtoId = null;
+    let lastGeneratedCampaign = [];
+    let whitespaceChart = null;
+    let funnelChart = null;
+
+    const funnelState = {
+      aov: 1399,
+      spend: 50000,
+      cpm: 180,
+      ctr: 1.8,
+      cvr: 2.5,
+      cod: 40,
+      rto: 12,
+      repeat: 25,
+    };
+
+    // =========================================================================
+    // PERSISTENCE & UTILITIES
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+      updateGlobalChrome();
+    }
+
+    function fmtINR(num) {
+      const n = Math.round(Number(num) || 0);
+      const sign = n < 0 ? '-' : '';
+      return sign + '₹' + Math.abs(n).toLocaleString('en-IN');
+    }
+
+    function escHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copied to clipboard');
+      } catch (e) {
+        showToast('Copy failed — please select manually');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // IST CLOCK & NAVIGATION
+    // =========================================================================
+    function updateISTClock() {
+      const now = new Date();
+      const istStr = now.toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+      const el = document.getElementById('istClock');
+      if (el) el.textContent = istStr + ' IST';
+    }
+
+    function switchView(viewId) {
+      state.activeView = viewId;
+      saveState();
+      document.querySelectorAll('.module-view').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) target.classList.remove('hidden');
+
+      // Sidebar active state
+      document.querySelectorAll('.sidebar-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewId;
+        btn.classList.toggle('bg-terracotta', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-alabaster/75', !active);
+        btn.classList.toggle('hover:bg-white/10', !active);
+      });
+
+      // Mobile nav active state
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.mnav === viewId;
+        btn.classList.toggle('text-terracotta', active);
+        btn.classList.toggle('text-alabaster/65', !active);
+      });
+
+      // Render charts when their views become visible
+      if (viewId === 'lab') setTimeout(renderWhitespaceChart, 60);
+      if (viewId === 'funnel') setTimeout(recalcFunnel, 60);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updatePhase(val) {
+      state.phase = val;
+      saveState();
+      showToast('Phase updated');
+    }
+
+    // =========================================================================
+    // GLOBAL CHROME & BUDGET SYNC
+    // =========================================================================
+    function getBudgetTotals() {
+      let spent = 0, committed = 0, planned = 0;
+      state.ledger.forEach(item => {
+        const amt = Number(item.amount) || 0;
+        if (item.status === 'Spent') spent += amt;
+        else if (item.status === 'Committed') committed += amt;
+        else planned += amt;
+      });
+      const cap = Number(state.budgetCap) || 15000;
+      const used = spent + committed;
+      const remaining = cap - used;
+      const pct = cap > 0 ? Math.round((used / cap) * 100) : 0;
+      return { spent, committed, planned, used, cap, remaining, pct };
+    }
+
+    function updateGlobalChrome() {
+      const b = getBudgetTotals();
+      const overCap = b.used > b.cap;
+
+      // Top bar budget pill
+      document.getElementById('topBudgetText').textContent = `${fmtINR(b.used)} / ${fmtINR(b.cap)}`;
+      const topBar = document.getElementById('topBudgetBar');
+      topBar.style.width = Math.min(100, Math.max(0, b.pct)) + '%';
+      topBar.className = `h-full transition-all ${overCap ? 'bg-terracotta' : b.pct > 80 ? 'bg-caution' : 'bg-sage'}`;
+
+      // Cockpit KPI 1: Budget & Runway
+      const kpiRunway = document.getElementById('kpiRunwayVal');
+      kpiRunway.textContent = fmtINR(b.remaining);
+      kpiRunway.className = `font-kpi text-2xl font-bold tabular-nums ${overCap ? 'text-terracotta' : 'text-carbon'}`;
+      document.getElementById('kpiBudgetSub').textContent = `Used ${fmtINR(b.used)} / ${fmtINR(b.cap)}`;
+      const kpiBBar = document.getElementById('kpiBudgetBar');
+      kpiBBar.style.width = Math.min(100, Math.max(0, b.pct)) + '%';
+      kpiBBar.className = `h-full transition-all ${overCap ? 'bg-terracotta' : b.pct > 80 ? 'bg-caution' : 'bg-sage'}`;
+
+      // CFO Desk Budget Panel
+      const cfoCapInput = document.getElementById('cfoBudgetCapInput');
+      if (cfoCapInput && document.activeElement !== cfoCapInput) cfoCapInput.value = b.cap;
+      document.getElementById('cfoSpentVal').textContent = fmtINR(b.spent);
+      document.getElementById('cfoCommittedVal').textContent = fmtINR(b.committed);
+      document.getElementById('cfoPlannedVal').textContent = fmtINR(b.planned);
+      const cfoRem = document.getElementById('cfoRemainingVal');
+      cfoRem.textContent = fmtINR(b.remaining);
+      cfoRem.className = `font-kpi text-xl font-bold mt-0.5 tabular-nums ${overCap ? 'text-terracotta' : 'text-sage'}`;
+      document.getElementById('cfoBurnPct').textContent = `${b.pct}%${overCap ? ' (OVER CAP)' : ''}`;
+      const cfoBar = document.getElementById('cfoBurnBar');
+      cfoBar.style.width = Math.min(100, Math.max(0, b.pct)) + '%';
+      cfoBar.className = `h-full transition-all ${overCap ? 'bg-terracotta' : b.pct > 80 ? 'bg-caution' : 'bg-sage'}`;
+
+      // Lab Prototypes KPI
+      const totalProtos = state.prototypes.length;
+      const approvedProtos = state.prototypes.filter(p => p.status === 'Approved').length;
+      document.getElementById('kpiLabApproved').textContent = approvedProtos;
+      document.getElementById('kpiLabTotal').textContent = totalProtos;
+      document.getElementById('kpiLabBar').style.width = (totalProtos > 0 ? Math.round((approvedProtos / totalProtos) * 100) : 0) + '%';
+      const protoBadge = document.getElementById('protoSummaryBadge');
+      if (protoBadge) protoBadge.textContent = `${approvedProtos} Approved / ${totalProtos} Total`;
+
+      // Founding 100 & Quiz KPIs
+      document.getElementById('kpiFoundingVal').textContent = state.founding100;
+      document.getElementById('kpiFoundingBar').style.width = Math.min(100, state.founding100) + '%';
+      document.getElementById('kpiQuizVal').textContent = state.quizCompletions;
+
+      // Drop 02 Total Votes
+      const totalVotes = state.votes.reduce((s, v) => s + (Number(v.votes) || 0), 0);
+      document.getElementById('kpiVotesVal').textContent = totalVotes;
+      document.getElementById('kpiVotesBar').style.width = Math.min(100, Math.round((totalVotes / 200) * 100)) + '%';
+      const vbTotal = document.getElementById('voteBoardTotal');
+      if (vbTotal) vbTotal.textContent = `${totalVotes} Votes`;
+
+      // Pending AI Approvals Badges
+      const pendingCount = state.approvals.filter(a => a.status === 'Pending').length;
+      document.getElementById('topPendingBadge').textContent = pendingCount;
+      document.getElementById('sidebarPendingBadge').textContent = pendingCount;
+      document.getElementById('queueCountBadge').textContent = `${pendingCount} Pending`;
+      const mDot = document.getElementById('mobilePendingDot');
+      if (mDot) mDot.classList.toggle('hidden', pendingCount === 0);
+
+      // Phase Selector
+      const phaseSel = document.getElementById('phaseSelector');
+      if (phaseSel) phaseSel.value = state.phase;
+    }
+
+    // Budget Modal & CFO Cap Update
+    function openBudgetModal() {
+      document.getElementById('modalBudgetInput').value = state.budgetCap;
+      document.getElementById('budgetModal').classList.remove('hidden');
+      document.getElementById('modalBudgetInput').focus();
+    }
+    function closeBudgetModal() {
+      document.getElementById('budgetModal').classList.add('hidden');
+    }
+    function saveBudgetFromModal(e) {
+      e.preventDefault();
+      const val = Number(document.getElementById('modalBudgetInput').value);
+      if (val > 0) {
+        state.budgetCap = val;
+        saveState();
+        closeBudgetModal();
+        showToast(`Budget cap updated to ${fmtINR(val)}`);
+      }
+    }
+    function updateBudgetFromCfo(e) {
+      e.preventDefault();
+      const val = Number(document.getElementById('cfoBudgetCapInput').value);
+      if (val > 0) {
+        state.budgetCap = val;
+        saveState();
+        showToast(`Budget cap updated to ${fmtINR(val)}`);
+      }
+    }
+
+    // Export / Import / Reset
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tvaq-founder-os-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup exported');
+    }
+    function triggerImportJSON() {
+      document.getElementById('jsonImportInput').click();
+    }
+    function handleImportJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...imported };
+          saveState();
+          renderAll();
+          showToast('Dashboard state imported');
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+    function showResetConfirm(loc) {
+      if (loc === 'desktop') {
+        document.getElementById('resetWrapDesktop').classList.add('hidden');
+        document.getElementById('resetConfirmDesktop').classList.remove('hidden');
+      }
+    }
+    function cancelResetConfirm(loc) {
+      if (loc === 'desktop') {
+        document.getElementById('resetConfirmDesktop').classList.add('hidden');
+        document.getElementById('resetWrapDesktop').classList.remove('hidden');
+      }
+    }
+    function confirmResetDemo() {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      cancelResetConfirm('desktop');
+      renderAll();
+      showToast('Demo data restored');
+    }
+
+    // =========================================================================
+    // MODULE 01: COCKPIT (KPIs, TASKS, RISKS, ROADMAP)
+    // =========================================================================
+    function stepKpi(field, delta) {
+      state[field] = Math.max(0, (Number(state[field]) || 0) + delta);
+      saveState();
+    }
+    function toggleKpiEdit(type) {
+      const disp = document.getElementById(type === 'founding' ? 'kpiFoundingDisplay' : 'kpiQuizDisplay');
+      const edit = document.getElementById(type === 'founding' ? 'kpiFoundingEdit' : 'kpiQuizEdit');
+      const inp = document.getElementById(type === 'founding' ? 'kpiFoundingInput' : 'kpiQuizInput');
+      const isHidden = edit.classList.contains('hidden');
+      disp.classList.toggle('hidden', isHidden);
+      edit.classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        inp.value = type === 'founding' ? state.founding100 : state.quizCompletions;
+        inp.focus();
+      }
+    }
+    function saveKpiEdit(type) {
+      const inp = document.getElementById(type === 'founding' ? 'kpiFoundingInput' : 'kpiQuizInput');
+      const val = Math.max(0, Number(inp.value) || 0);
+      if (type === 'founding') state.founding100 = val;
+      else state.quizCompletions = val;
+      saveState();
+      toggleKpiEdit(type);
+      showToast('KPI updated');
+    }
+
+    function setTaskFilter(f) {
+      taskFilter = f;
+      renderTasks();
+    }
+    function addTask(e) {
+      e.preventDefault();
+      const title = document.getElementById('newTaskTitle').value.trim();
+      if (!title) return;
+      state.tasks.unshift({
+        id: 't' + Date.now(),
+        title,
+        priority: document.getElementById('newTaskPriority').value,
+        module: document.getElementById('newTaskModule').value,
+        done: false,
+      });
+      document.getElementById('newTaskTitle').value = '';
+      saveState();
+      renderTasks();
+      showToast('Task added');
+    }
+    function toggleTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) {
+        t.done = !t.done;
+        saveState();
+        renderTasks();
+      }
+    }
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      saveState();
+      renderTasks();
+    }
+    function renderTasks() {
+      document.querySelectorAll('.task-filter-btn').forEach(btn => {
+        const active = btn.dataset.tfilter === taskFilter;
+        btn.classList.toggle('bg-carbon', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slatewarm', !active);
+      });
+
+      const list = state.tasks.filter(t => {
+        if (taskFilter === 'open') return !t.done;
+        if (taskFilter === 'done') return t.done;
+        return true;
+      });
+
+      const prioStyles = {
+        P1: 'bg-alertbg text-terracotta',
+        P2: 'bg-cautionbg text-caution',
+        P3: 'bg-stone text-slatewarm',
+      };
+
+      const wrap = document.getElementById('taskList');
+      if (list.length === 0) {
+        wrap.innerHTML = `<div class="p-5 text-center text-xs text-slatewarm border border-dashed hairline rounded-xl">No tasks in this view.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(t => `
+        <div class="flex items-center justify-between gap-2.5 p-3 rounded-xl border hairline ${t.done ? 'bg-alabaster/60 opacity-65' : 'bg-white'}">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="mt-0.5 w-4 h-4 accent-terracotta cursor-pointer shrink-0" />
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-carbon ${t.done ? 'line-through' : ''}">${escHtml(t.title)}</p>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${prioStyles[t.priority] || 'bg-stone'}">${t.priority}</span>
+                <span class="text-[10px] font-mono text-slatewarm">${escHtml(t.module)}</span>
+              </div>
+            </div>
+          </div>
+          <button onclick="deleteTask('${t.id}')" class="px-2 py-1 rounded-lg hover:bg-alertbg text-slatewarm hover:text-terracotta text-xs font-bold shrink-0">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function toggleRisk(id) {
+      const r = state.risks.find(x => x.id === id);
+      if (r) {
+        r.mitigated = !r.mitigated;
+        saveState();
+        renderRisks();
+      }
+    }
+    function renderRisks() {
+      const activeCount = state.risks.filter(r => !r.mitigated).length;
+      const badge = document.getElementById('riskCountBadge');
+      badge.textContent = `${activeCount} Active`;
+      badge.className = `text-[10px] font-mono font-bold px-2 py-1 rounded-lg ${activeCount === 0 ? 'bg-sagebg text-sage' : 'bg-alertbg text-terracotta'}`;
+
+      document.getElementById('riskList').innerHTML = state.risks.map(r => `
+        <button onclick="toggleRisk('${r.id}')" class="w-full text-left p-3 rounded-xl border hairline transition flex items-start justify-between gap-2 ${r.mitigated ? 'bg-sagebg/50 border-sage/30' : 'bg-alabaster/60 hover:border-terracotta'}">
+          <div>
+            <p class="text-xs font-bold ${r.mitigated ? 'line-through text-sage' : 'text-carbon'}">${escHtml(r.title)}</p>
+            <p class="text-[11px] text-slatewarm mt-0.5">${escHtml(r.desc)}</p>
+          </div>
+          <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded shrink-0 ${r.mitigated ? 'bg-sage text-white' : 'bg-alertbg text-terracotta'}">${r.mitigated ? 'Mitigated' : 'Active'}</span>
+        </button>
+      `).join('');
+    }
+
+    function toggleRoadmapGate(id) {
+      const p = state.roadmap.find(x => x.id === id);
+      if (p) {
+        p.passed = !p.passed;
+        saveState();
+        renderRoadmap();
+      }
+    }
+    function renderRoadmap() {
+      document.getElementById('roadmapGrid').innerHTML = state.roadmap.map(p => `
+        <div class="p-3.5 rounded-xl border ${p.passed ? 'border-sage/40 bg-sagebg/40' : 'hairline bg-alabaster/60'} flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between text-[10px] font-mono font-bold">
+              <span class="text-terracotta uppercase">${escHtml(p.code)}</span>
+              <span class="text-slatewarm">${escHtml(p.time)}</span>
+            </div>
+            <h3 class="text-xs font-bold text-carbon mt-1">${escHtml(p.title)}</h3>
+            <p class="text-[11px] text-slatewarm mt-1.5 leading-snug">${escHtml(p.gate)}</p>
+          </div>
+          <label class="flex items-center gap-2 pt-2 border-t hairline cursor-pointer text-[11px] font-semibold">
+            <input type="checkbox" ${p.passed ? 'checked' : ''} onchange="toggleRoadmapGate('${p.id}')" class="w-4 h-4 accent-sage" />
+            <span class="${p.passed ? 'text-sage' : 'text-slatewarm'}">${p.passed ? 'Exit Gate Passed' : 'Mark Gate Passed'}</span>
+          </label>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MODULE 02: PROTOTYPE LAB, DROP 02 VOTES, WHITESPACE CHART, 6 GATES
+    // =========================================================================
+    function getNextProtoCode() {
+      let maxNum = 0;
+      state.prototypes.forEach(p => {
+        const m = String(p.code || '').match(/(\d+)$/);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      return 'TVAQ-' + String(maxNum + 1).padStart(2, '0');
+    }
+
+    function openAddProtoForm() {
+      editingProtoId = null;
+      deletingProtoId = null;
+      document.getElementById('newProtoCode').value = getNextProtoCode();
+      document.getElementById('newProtoName').value = '';
+      document.getElementById('newProtoCue').value = '';
+      document.getElementById('newProtoStatus').value = 'Formulating';
+      document.getElementById('newProtoNote').value = '';
+      document.getElementById('addProtoFormWrap').classList.remove('hidden');
+      document.getElementById('newProtoName').focus();
+    }
+    function closeAddProtoForm() {
+      document.getElementById('addProtoFormWrap').classList.add('hidden');
+    }
+    function saveNewProto(e) {
+      e.preventDefault();
+      const code = document.getElementById('newProtoCode').value.trim().toUpperCase();
+      const name = document.getElementById('newProtoName').value.trim();
+      const cue = document.getElementById('newProtoCue').value.trim();
+      const status = document.getElementById('newProtoStatus').value;
+      const note = document.getElementById('newProtoNote').value.trim();
+      if (!code || !name) return;
+      state.prototypes.push({ id: 'p' + Date.now(), code, name, cue, status, note });
+      saveState();
+      closeAddProtoForm();
+      renderPrototypes();
+      showToast(`${code} added`);
+    }
+    function cycleProtoStatus(id) {
+      const order = ['Formulating', 'Stability Test', 'Approved'];
+      const p = state.prototypes.find(x => x.id === id);
+      if (p) {
+        p.status = order[(order.indexOf(p.status) + 1) % order.length];
+        saveState();
+        renderPrototypes();
+      }
+    }
+    function startEditProto(id) {
+      deletingProtoId = null;
+      editingProtoId = id;
+      renderPrototypes();
+    }
+    function cancelEditProto() {
+      editingProtoId = null;
+      renderPrototypes();
+    }
+    function saveEditProto(e, id) {
+      e.preventDefault();
+      const p = state.prototypes.find(x => x.id === id);
+      if (!p) return;
+      p.code = document.getElementById(`editProtoCode_${id}`).value.trim().toUpperCase() || p.code;
+      p.name = document.getElementById(`editProtoName_${id}`).value.trim() || p.name;
+      p.cue = document.getElementById(`editProtoCue_${id}`).value.trim();
+      p.status = document.getElementById(`editProtoStatus_${id}`).value;
+      p.note = document.getElementById(`editProtoNote_${id}`).value.trim();
+      editingProtoId = null;
+      saveState();
+      renderPrototypes();
+      showToast(`${p.code} updated`);
+    }
+    function requestDeleteProto(id) {
+      editingProtoId = null;
+      deletingProtoId = id;
+      renderPrototypes();
+    }
+    function cancelDeleteProto() {
+      deletingProtoId = null;
+      renderPrototypes();
+    }
+    function confirmDeleteProto(id) {
+      const target = state.prototypes.find(x => x.id === id);
+      state.prototypes = state.prototypes.filter(x => x.id !== id);
+      deletingProtoId = null;
+      saveState();
+      renderPrototypes();
+      showToast(`${target ? target.code : 'Prototype'} deleted`);
+    }
+
+    function renderPrototypes() {
+      const styles = {
+        Formulating: 'bg-stone text-slatewarm',
+        'Stability Test': 'bg-cautionbg text-caution',
+        Approved: 'bg-sagebg text-sage',
+      };
+      const grid = document.getElementById('prototypeGrid');
+      if (state.prototypes.length === 0) {
+        grid.innerHTML = `<div class="sm:col-span-2 p-6 text-center text-xs text-slatewarm border border-dashed hairline rounded-xl">No prototypes yet. Click <strong>+ Add Prototype</strong> to log a formula.</div>`;
+        updateGlobalChrome();
+        return;
+      }
+
+      grid.innerHTML = state.prototypes.map(p => {
+        if (editingProtoId === p.id) {
+          return `
+            <form onsubmit="saveEditProto(event, '${p.id}')" class="p-3.5 rounded-xl border border-terracotta bg-white space-y-2 text-xs">
+              <div class="grid grid-cols-2 gap-2">
+                <input id="editProtoCode_${p.id}" type="text" required value="${escHtml(p.code)}" class="px-2.5 py-1.5 rounded-lg border hairline bg-alabaster font-mono font-bold uppercase" />
+                <select id="editProtoStatus_${p.id}" class="px-2 py-1.5 rounded-lg border hairline bg-alabaster font-bold">
+                  <option value="Formulating" ${p.status === 'Formulating' ? 'selected' : ''}>Formulating</option>
+                  <option value="Stability Test" ${p.status === 'Stability Test' ? 'selected' : ''}>Stability Test</option>
+                  <option value="Approved" ${p.status === 'Approved' ? 'selected' : ''}>Approved</option>
+                </select>
+              </div>
+              <input id="editProtoName_${p.id}" type="text" required value="${escHtml(p.name)}" class="w-full px-2.5 py-1.5 rounded-lg border hairline bg-alabaster font-bold" placeholder="Name" />
+              <input id="editProtoCue_${p.id}" type="text" required value="${escHtml(p.cue)}" class="w-full px-2.5 py-1.5 rounded-lg border hairline bg-alabaster" placeholder="Territory & Notes" />
+              <input id="editProtoNote_${p.id}" type="text" value="${escHtml(p.note)}" class="w-full px-2.5 py-1.5 rounded-lg border hairline bg-alabaster" placeholder="Lab Note" />
+              <div class="flex justify-end gap-1.5 pt-1">
+                <button type="button" onclick="cancelEditProto()" class="px-3 py-1 rounded-lg border hairline bg-alabaster font-semibold">Cancel</button>
+                <button type="submit" class="px-3 py-1 rounded-lg bg-terracotta text-white font-bold">Save</button>
+              </div>
+            </form>
+          `;
+        }
+
+        const isDel = deletingProtoId === p.id;
+        return `
+          <div class="p-3.5 rounded-xl border ${isDel ? 'border-terracotta bg-alertbg/40' : 'hairline bg-alabaster/60'} flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[10px] font-mono font-bold uppercase text-terracotta">${escHtml(p.code)}</span>
+              <div class="flex items-center gap-1">
+                <button onclick="cycleProtoStatus('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold ${styles[p.status] || 'bg-stone'}" title="Tap to cycle status">${escHtml(p.status)}</button>
+                <button onclick="startEditProto('${p.id}')" class="px-2 py-1 rounded-lg border hairline bg-white hover:border-carbon text-[10px] font-bold">Edit</button>
+                <button onclick="requestDeleteProto('${p.id}')" class="px-2 py-1 rounded-lg border hairline bg-white hover:border-terracotta hover:text-terracotta text-[10px] font-bold text-slatewarm">✕</button>
+              </div>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-carbon">${escHtml(p.name)}</h3>
+              <p class="text-[11px] text-slatewarm mt-0.5">${escHtml(p.cue)}</p>
+              ${p.note ? `<p class="mt-2 text-[10px] text-slatewarm bg-stone/70 px-2 py-1 rounded-md border hairline">${escHtml(p.note)}</p>` : ''}
+            </div>
+            ${isDel ? `
+              <div class="pt-2 border-t hairline flex items-center justify-between text-[11px]">
+                <span class="font-bold text-terracotta">Delete ${escHtml(p.code)}?</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="confirmDeleteProto('${p.id}')" class="px-2.5 py-1 rounded bg-terracotta text-white font-bold">Yes</button>
+                  <button onclick="cancelDeleteProto()" class="px-2.5 py-1 rounded border hairline bg-white font-semibold">No</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+      updateGlobalChrome();
+    }
+
+    function addVote(id) {
+      const v = state.votes.find(x => x.id === id);
+      if (v) {
+        v.votes += 1;
+        saveState();
+        renderVoteBoard();
+      }
+    }
+    function renderVoteBoard() {
+      const sorted = [...state.votes].sort((a, b) => b.votes - a.votes);
+      const maxVotes = Math.max(1, sorted[0]?.votes || 1);
+      document.getElementById('voteBoardList').innerHTML = sorted.map((v, idx) => {
+        const isTop2 = idx < 2;
+        const pct = Math.round((v.votes / maxVotes) * 100);
+        return `
+          <div class="p-3 rounded-xl border ${isTop2 ? 'border-terracotta/50 bg-alertbg/30' : 'hairline bg-alabaster/50'} space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-mono font-bold text-slatewarm">${escHtml(v.code)}</span>
+                  ${isTop2 ? `<span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-terracotta text-white">TOP ${idx + 1}</span>` : ''}
+                </div>
+                <p class="text-xs font-bold text-carbon truncate">${escHtml(v.name)}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono text-xs font-bold tabular-nums">${v.votes}</span>
+                <button onclick="addVote('${v.id}')" class="px-2.5 py-1 rounded-lg bg-carbon hover:bg-terracotta text-alabaster text-[10px] font-bold transition">+1 Vote</button>
+              </div>
+            </div>
+            <div class="h-1.5 bg-stone rounded-full overflow-hidden">
+              <div class="h-full ${isTop2 ? 'bg-terracotta' : 'bg-carbon/40'} transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      updateGlobalChrome();
+    }
+
+    function cycleGateStatus(id) {
+      const order = ['Pending', 'In Progress', 'Pass'];
+      const g = state.gates.find(x => x.id === id);
+      if (g) {
+        g.status = order[(order.indexOf(g.status) + 1) % order.length];
+        saveState();
+        renderGates();
+      }
+    }
+    function renderGates() {
+      const styles = {
+        Pending: 'bg-stone text-slatewarm',
+        'In Progress': 'bg-cautionbg text-caution',
+        Pass: 'bg-sagebg text-sage',
+      };
+      document.getElementById('gatesGrid').innerHTML = state.gates.map(g => `
+        <div class="p-3.5 rounded-xl border hairline bg-alabaster/60 flex flex-col justify-between gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-xs font-bold text-carbon">${escHtml(g.name)}</h3>
+            <button onclick="cycleGateStatus('${g.id}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${styles[g.status] || 'bg-stone'}">${escHtml(g.status)}</button>
+          </div>
+          <p class="text-[11px] text-slatewarm leading-snug">${escHtml(g.spec)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderWhitespaceChart() {
+      const ctx = document.getElementById('whitespaceChart');
+      if (!ctx) return;
+      if (whitespaceChart) whitespaceChart.destroy();
+      whitespaceChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Amazon Med', 'Purplle Med', 'Flipkart Med', 'TVAQ Refill', 'Joon Lux', 'Forest Ess.'],
+          datasets: [{
+            label: 'Price per Gram (₹/g)',
+            data: [29, 25, 40, 91, 320, 700],
+            backgroundColor: ['#DED4C8', '#DED4C8', '#DED4C8', '#C84B25', '#141413', '#141413'],
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#EAE2D8' }, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } },
+          },
+        },
+      });
+    }
+
+    // =========================================================================
+    // MODULE 03: CONTENT-TO-CASH ENGINE
+    // =========================================================================
+    function setContentFilter(f) {
+      contentFilter = f;
+      renderContent();
+    }
+    function toggleAddContentForm() {
+      document.getElementById('addContentForm').classList.toggle('hidden');
+    }
+    function saveNewContent(e) {
+      e.preventDefault();
+      const title = document.getElementById('newContentTitle').value.trim();
+      if (!title) return;
+      state.content.unshift({
+        id: 'c' + Date.now(),
+        title,
+        format: document.getElementById('newContentFormat').value,
+        stage: document.getElementById('newContentStage').value,
+      });
+      document.getElementById('newContentTitle').value = '';
+      toggleAddContentForm();
+      saveState();
+      renderContent();
+      showToast('Content added');
+    }
+    function cycleContentStage(id) {
+      const order = ['Idea', 'Scripting', 'Shot', 'Posted'];
+      const c = state.content.find(x => x.id === id);
+      if (c) {
+        c.stage = order[(order.indexOf(c.stage) + 1) % order.length];
+        saveState();
+        renderContent();
+      }
+    }
+    function deleteContent(id) {
+      state.content = state.content.filter(x => x.id !== id);
+      saveState();
+      renderContent();
+    }
+    function renderContent() {
+      document.querySelectorAll('.content-filter-btn').forEach(btn => {
+        const active = btn.dataset.cfilter === contentFilter;
+        btn.classList.toggle('bg-carbon', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-stone', !active);
+        btn.classList.toggle('text-slatewarm', !active);
+      });
+
+      const styles = {
+        Idea: 'bg-stone text-slatewarm',
+        Scripting: 'bg-cautionbg text-caution',
+        Shot: 'bg-alertbg text-terracotta',
+        Posted: 'bg-sagebg text-sage',
+      };
+
+      const filtered = state.content.filter(c => contentFilter === 'All' || c.stage === contentFilter);
+      const wrap = document.getElementById('contentList');
+      if (filtered.length === 0) {
+        wrap.innerHTML = `<div class="p-5 text-center text-xs text-slatewarm border border-dashed hairline rounded-xl">No content items in this stage.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = filtered.map(c => `
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl border hairline bg-alabaster/50">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-carbon truncate">${escHtml(c.title)}</p>
+            <span class="text-[10px] font-mono text-slatewarm">${escHtml(c.format)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="cycleContentStage('${c.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${styles[c.stage] || 'bg-stone'}">${escHtml(c.stage)}</button>
+            <button onclick="deleteContent('${c.id}')" class="px-1.5 py-1 rounded text-slatewarm hover:text-terracotta text-xs font-bold">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function generateScript() {
+      const angle = document.getElementById('scriptAngle').value;
+      const format = document.getElementById('scriptFormat').value;
+      const templates = {
+        swivel: {
+          hook: 'HOOK (0–3s): Macro shot of thumb rotating the 61mm metal swivel lid — crisp magnetic click.',
+          body: 'BODY (3–12s): No glass bottle. No alcohol cloud. Just a precision metal object and a 3g magnetic solid refill you swap in 2 seconds.',
+          cta: 'CTA (12–15s): Take the 60-second Scent Identity Quiz in bio to claim Founding 100 access.',
+          visual: 'VISUAL: Warm Alabaster stone surface, harsh morning sunlight, zero clutter.',
+        },
+        heat: {
+          hook: 'HOOK (0–3s): "Most solid perfumes melt in an Indian pocket at 40°C."',
+          body: 'BODY (3–18s): Show TVAQ-01 Mineral & Rain coming straight out of a 45°C/72h lab test — zero oil bleed, dry-matte swipe on wrist.',
+          cta: 'CTA: Comment "LAB" for our Founding 100 blind-test kit.',
+          visual: 'VISUAL: Lab thermometer readout + clean wrist glide macro.',
+        },
+        clone: {
+          hook: 'HOOK (0–3s): "Stop carrying ₹299 clones in leaky plastic."',
+          body: 'BODY (3–20s): We engineered 4 original sensory territories for Indian heat — Mineral & Rain, Solar Wood, Green Leaf & Vetiver, Warm Skin & Amber.',
+          cta: 'CTA: Keep the object. Change the expression. Link in bio.',
+          visual: 'VISUAL: Split frame — generic spray vs TVAQ Rev 04 metal case.',
+        },
+        carry: {
+          hook: 'HOOK (0–3s): Everyday carry pocket dump — keys, AirPods, TVAQ.',
+          body: 'BODY (3–12s): 12mm slim. Zero leaks on flights, gym bags, or metro commutes. Four scents, one permanent metal case.',
+          cta: 'CTA: Build your 4-scent Discovery Kit (₹1,699) — waitlist open.',
+          visual: 'VISUAL: Overhead flatlay on Soft Stone linen.',
+        },
+        vote: {
+          hook: 'HOOK (0–3s): "You decide which scent enters Drop 02."',
+          body: 'BODY (3–15s): Petrichor & Wet Clay vs Smoked Tea & Bergamot. We only formulate what our community actually votes for.',
+          cta: 'CTA: Vote in our bio & get notified first when Drop 02 lands.',
+          visual: 'VISUAL: Two raw ingredient moodboards + live vote counter overlay.',
+        },
+      };
+      const t = templates[angle] || templates.swivel;
+      const text = `[${format.toUpperCase()}]\n\n${t.hook}\n\n${t.body}\n\n${t.cta}\n\n${t.visual}`;
+      document.getElementById('scriptOutput').textContent = text;
+    }
+    function copyGeneratedScript() {
+      const txt = document.getElementById('scriptOutput').textContent;
+      if (txt) copyTextToClipboard(txt, 'Script copied');
+    }
+
+    // =========================================================================
+    // MODULE 04: PERFORMANCE & FULL-FUNNEL SIMULATOR
+    // =========================================================================
+    function setAovPreset(val) {
+      funnelState.aov = val;
+      document.getElementById('simAovNum').value = val;
+      recalcFunnel();
+    }
+    function syncFunnelInput(key, val) {
+      const num = Number(val) || 0;
+      funnelState[key] = num;
+      const numEl = document.getElementById('sim' + key.charAt(0).toUpperCase() + key.slice(1) + 'Num');
+      const rngEl = document.getElementById('sim' + key.charAt(0).toUpperCase() + key.slice(1) + 'Range');
+      if (numEl && document.activeElement !== numEl) numEl.value = num;
+      if (rngEl && document.activeElement !== rngEl) rngEl.value = num;
+      recalcFunnel();
+    }
+
+    function recalcFunnel() {
+      const { aov, spend, cpm, ctr, cvr, cod, rto, repeat } = funnelState;
+      const impressions = cpm > 0 ? Math.round((spend / cpm) * 1000) : 0;
+      const clicks = Math.round(impressions * (ctr / 100));
+      const cpc = clicks > 0 ? spend / clicks : 0;
+      const grossOrders = Math.round(clicks * (cvr / 100));
+      const rtoOrders = Math.round(grossOrders * (cod / 100) * (rto / 100));
+      const deliveredOrders = Math.max(0, grossOrders - rtoOrders);
+
+      // Net Realized Revenue Ex-18% GST
+      const netRev = deliveredOrders * (aov / 1.18);
+      // Blended COGS (~25% of AOV for bundles) + Ship/PG (₹100/delivered) + RTO reverse ship (₹110/RTO)
+      const cogsPerOrder = Math.round(aov * 0.24);
+      const totalCogsAndShip = (deliveredOrders * (cogsPerOrder + 100)) + (rtoOrders * 110);
+      const cm2 = netRev - totalCogsAndShip - spend;
+
+      const postRtoRoas = spend > 0 ? (deliveredOrders * aov) / spend : 0;
+      const trueCac = deliveredOrders > 0 ? spend / deliveredOrders : 0;
+
+      // 60-Day LTV Profit (Duo Refill ₹549 -> CM1 ₹264 per repeat buyer)
+      const repeatOrders = Math.round(deliveredOrders * (repeat / 100));
+      const ltvProfit = cm2 + (repeatOrders * 264);
+
+      document.getElementById('outImpClicks').textContent = `${impressions.toLocaleString('en-IN')} / ${clicks.toLocaleString('en-IN')}`;
+      document.getElementById('outCpc').textContent = `CPC: ₹${cpc.toFixed(1)}`;
+      document.getElementById('outDelivered').textContent = deliveredOrders.toLocaleString('en-IN');
+      document.getElementById('outGrossOrders').textContent = `Gross: ${grossOrders} · RTO: ${rtoOrders}`;
+      document.getElementById('outNetRev').textContent = fmtINR(netRev);
+      document.getElementById('outRoas').textContent = `${postRtoRoas.toFixed(2)}x`;
+      document.getElementById('outTrueCac').textContent = `True CAC: ${fmtINR(trueCac)}`;
+
+      const cm2El = document.getElementById('outCm2');
+      cm2El.textContent = fmtINR(cm2);
+      cm2El.className = `font-kpi text-lg font-bold mt-0.5 tabular-nums ${cm2 >= 0 ? 'text-sage' : 'text-terracotta'}`;
+
+      const ltvEl = document.getElementById('outLtvProfit');
+      ltvEl.textContent = fmtINR(ltvProfit);
+      ltvEl.className = `font-kpi text-lg font-bold mt-0.5 tabular-nums ${ltvProfit >= 0 ? 'text-sage' : 'text-terracotta'}`;
+
+      // Executive Verdict Banner
+      const banner = document.getElementById('funnelVerdictBanner');
+      const vTag = document.getElementById('funnelVerdictTag');
+      const vTitle = document.getElementById('funnelVerdictTitle');
+      const vSub = document.getElementById('funnelVerdictSub');
+
+      if (cm2 > 0 && postRtoRoas >= 2.2) {
+        banner.className = 'p-4 rounded-2xl border border-sage/40 bg-sagebg flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        vTag.className = 'text-[10px] font-mono font-bold uppercase tracking-wider text-sage';
+        vTag.textContent = 'SCALE READY';
+        vTitle.textContent = `Order-1 Profitable (${fmtINR(cm2)} CM2) · ${postRtoRoas.toFixed(2)}x Post-RTO ROAS`;
+        vSub.textContent = `True Delivered CAC ${fmtINR(trueCac)} is safely inside margin.`;
+      } else if (ltvProfit > 0) {
+        banner.className = 'p-4 rounded-2xl border border-caution/40 bg-cautionbg flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        vTag.className = 'text-[10px] font-mono font-bold uppercase tracking-wider text-caution';
+        vTag.textContent = 'TIGHTEN RTO / CVR';
+        vTitle.textContent = `Order-1 Thin (${fmtINR(cm2)}), but 60-Day LTV Profitable (${fmtINR(ltvProfit)})`;
+        vSub.textContent = `Push ₹1,699 Discovery Kit or lift prepaid share to unlock Order-1 profit.`;
+      } else {
+        banner.className = 'p-4 rounded-2xl border border-terracotta/40 bg-alertbg flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        vTag.className = 'text-[10px] font-mono font-bold uppercase tracking-wider text-terracotta';
+        vTag.textContent = 'UNIT ECONOMICS NEGATIVE — PAUSE & FIX';
+        vTitle.textContent = `Burning ${fmtINR(Math.abs(cm2))} on Order-1 · True CAC ${fmtINR(trueCac)}`;
+        vSub.textContent = `Improve creative CTR/CVR or cut COD RTO before scaling spend.`;
+      }
+
+      // Render Waterfall Bar Chart
+      const ctx = document.getElementById('funnelChart');
+      if (ctx) {
+        if (funnelChart) funnelChart.destroy();
+        funnelChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Net Rev (Ex-GST)', 'COGS + Ship + RTO', 'Ad Spend', 'Order-1 CM2', '60d LTV Profit'],
+            datasets: [{
+              data: [Math.round(netRev), -Math.round(totalCogsAndShip), -Math.round(spend), Math.round(cm2), Math.round(ltvProfit)],
+              backgroundColor: ['#141413', '#DED4C8', '#9A6700', cm2 >= 0 ? '#2E6F40' : '#C84B25', ltvProfit >= 0 ? '#2E6F40' : '#C84B25'],
+              borderRadius: 6,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { grid: { color: '#EAE2D8' }, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+              x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } },
+            },
+          },
+        });
+      }
+    }
+
+    // =========================================================================
+    // MODULE 05: CFO DESK (CASH LEDGER & 8-SKU UNIT ECONOMICS)
+    // =========================================================================
+    function addLedgerRow() {
+      state.ledger.push({
+        id: 'l' + Date.now(),
+        desc: 'New Validation Expense',
+        category: 'Ops',
+        status: 'Planned',
+        amount: 500,
+      });
+      saveState();
+      renderLedger();
+    }
+    function updateLedgerField(id, field, val) {
+      const row = state.ledger.find(x => x.id === id);
+      if (row) {
+        row[field] = field === 'amount' ? (Number(val) || 0) : val;
+        saveState();
+      }
+    }
+    function deleteLedgerRow(id) {
+      state.ledger = state.ledger.filter(x => x.id !== id);
+      saveState();
+      renderLedger();
+    }
+    function renderLedger() {
+      document.getElementById('ledgerBody').innerHTML = state.ledger.map(r => `
+        <tr>
+          <td class="py-2 pr-2">
+            <input type="text" value="${escHtml(r.desc)}" onchange="updateLedgerField('${r.id}', 'desc', this.value)" class="w-full px-2 py-1.5 rounded-lg border hairline bg-alabaster focus:bg-white font-medium" />
+          </td>
+          <td class="py-2 pr-2">
+            <input type="text" value="${escHtml(r.category)}" onchange="updateLedgerField('${r.id}', 'category', this.value)" class="w-full px-2 py-1.5 rounded-lg border hairline bg-alabaster focus:bg-white" />
+          </td>
+          <td class="py-2 pr-2">
+            <select onchange="updateLedgerField('${r.id}', 'status', this.value)" class="w-full px-2 py-1.5 rounded-lg border hairline bg-alabaster font-bold">
+              <option value="Spent" ${r.status === 'Spent' ? 'selected' : ''}>Spent</option>
+              <option value="Committed" ${r.status === 'Committed' ? 'selected' : ''}>Committed</option>
+              <option value="Planned" ${r.status === 'Planned' ? 'selected' : ''}>Planned</option>
+            </select>
+          </td>
+          <td class="py-2 pr-2">
+            <input type="number" min="0" step="50" value="${r.amount}" oninput="updateLedgerField('${r.id}', 'amount', this.value)" class="w-full px-2 py-1.5 rounded-lg border hairline bg-alabaster focus:bg-white font-mono font-bold text-right" />
+          </td>
+          <td class="py-2 text-center">
+            <button onclick="deleteLedgerRow('${r.id}')" class="px-2 py-1 rounded hover:bg-alertbg text-slatewarm hover:text-terracotta font-bold">✕</button>
+          </td>
+        </tr>
+      `).join('');
+      updateGlobalChrome();
+    }
+
+    function updateSkuField(id, field, val) {
+      const s = state.skus.find(x => x.id === id);
+      if (s) {
+        s[field] = Number(val) || 0;
+        saveState();
+        renderSkuTable();
+      }
+    }
+    function renderSkuTable() {
+      document.getElementById('skuTableBody').innerHTML = state.skus.map(s => {
+        const exGst = s.mrp / 1.18;
+        const gmPct = exGst > 0 ? ((exGst - s.cogs) / exGst) * 100 : 0;
+        const cm1 = exGst - s.cogs - s.shipPg;
+        const cm1Pct = exGst > 0 ? (cm1 / exGst) * 100 : 0;
+        const beCac = Math.max(0, cm1);
+        return `
+          <tr>
+            <td class="py-2 pr-2 font-bold text-carbon">${escHtml(s.name)}</td>
+            <td class="py-2 pr-2"><input type="number" value="${s.mrp}" onchange="updateSkuField('${s.id}', 'mrp', this.value)" class="w-20 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono font-bold" /></td>
+            <td class="py-2 pr-2 font-mono text-slatewarm">${fmtINR(exGst)}</td>
+            <td class="py-2 pr-2"><input type="number" value="${s.cogs}" onchange="updateSkuField('${s.id}', 'cogs', this.value)" class="w-20 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono" /></td>
+            <td class="py-2 pr-2"><input type="number" value="${s.shipPg}" onchange="updateSkuField('${s.id}', 'shipPg', this.value)" class="w-20 px-2 py-1 rounded-lg border hairline bg-alabaster font-mono" /></td>
+            <td class="py-2 pr-2 font-mono font-semibold">${gmPct.toFixed(1)}%</td>
+            <td class="py-2 pr-2 font-mono font-bold ${cm1 >= 0 ? 'text-sage' : 'text-terracotta'}">${fmtINR(cm1)} (${cm1Pct.toFixed(0)}%)</td>
+            <td class="py-2 font-mono font-bold text-carbon">${fmtINR(beCac)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MODULE 06: AI CO-FOUNDER DESK
+    // =========================================================================
+    function runAiAdvisor() {
+      const b = getBudgetTotals();
+      const openP1 = state.tasks.filter(t => !t.done && t.priority === 'P1');
+      const unapprovedProtos = state.prototypes.filter(p => p.status !== 'Approved');
+      const topVote = [...state.votes].sort((a, b) => b.votes - a.votes)[0];
+
+      const recs = [];
+      if (b.remaining < 2000) {
+        recs.push({
+          tag: 'CASH GUARDRAIL',
+          title: `Protect remaining ${fmtINR(b.remaining)} runway`,
+          why: `You have committed ${b.pct}% of your ${fmtINR(b.cap)} cap. Lock NCR Zamac quote before any non-essential spend.`,
+        });
+      } else {
+        recs.push({
+          tag: 'CAPITAL HEALTHY',
+          title: `${fmtINR(b.remaining)} runway available for Phase 0 proof`,
+          why: `Allocate next tranche strictly to Rev 04 CNC samples and 45°C lab stability validation.`,
+        });
+      }
+
+      if (unapprovedProtos.length > 0) {
+        recs.push({
+          tag: 'R&D GATE · STABILITY',
+          title: `Approve ${unapprovedProtos.length} remaining prototype${unapprovedProtos.length > 1 ? 's' : ''} (${unapprovedProtos.map(p => p.code).join(', ')})`,
+          why: `Complete 45°C/72h oven test and 8°C winter glide before shipping Founding 100 kits.`,
+        });
+      } else {
+        recs.push({
+          tag: 'R&D CLEARED',
+          title: 'All prototypes approved — trigger Founding 100 dispatch',
+          why: 'Ship blind-coded 3g tins to 25–50 testers across NCR, Mumbai & Bengaluru.',
+        });
+      }
+
+      if (openP1.length > 0) {
+        recs.push({
+          tag: 'P1 EXECUTION',
+          title: `Close top P1: "${openP1[0].title}"`,
+          why: `${openP1.length} P1 task(s) open. Meanwhile, "${topVote.name}" leads Drop 02 with ${topVote.votes} votes.`,
+        });
+      } else {
+        recs.push({
+          tag: 'DEMAND PULL',
+          title: `Leverage "${topVote.name}" (${topVote.votes} votes) in IG Stories`,
+          why: `Convert voters into Founding 100 waitlist signups (currently ${state.founding100}/100).`,
+        });
+      }
+
+      document.getElementById('aiAdvisorOutput').innerHTML = recs.map(r => `
+        <div class="p-3.5 rounded-xl border hairline bg-alabaster/70 space-y-1">
+          <span class="text-[10px] font-mono font-bold uppercase text-terracotta">${escHtml(r.tag)}</span>
+          <h3 class="text-xs font-bold text-carbon">${escHtml(r.title)}</h3>
+          <p class="text-[11px] text-slatewarm leading-relaxed">${escHtml(r.why)}</p>
+        </div>
+      `).join('');
+    }
+
+    function generateCampaignPlan() {
+      const focus = document.getElementById('campFocus').value;
+      const budget = document.getElementById('campBudget').value;
+      const plans = {
+        founding100: [
+          { wk: 'Week 1', task: `Launch Scent Identity Quiz + Founding 100 form (${budget})`, module: 'Growth' },
+          { wk: 'Week 2', task: 'Post 3 tactile swivel ASMR Reels driving bio quiz clicks', module: 'Content' },
+          { wk: 'Week 3', task: 'Run 48h IG Story Drop 02 vote polls to capture leads', module: 'Content' },
+          { wk: 'Week 4', task: 'Shortlist & dispatch 25 Founding 100 prototype kits', module: 'Ops' },
+        ],
+        drop01: [
+          { wk: 'Week 1', task: `Open Drop 01 early access for Founding 100 (${budget})`, module: 'Growth' },
+          { wk: 'Week 2', task: 'Push Hero ₹1,699 Case + 4 Discovery Kit comparison Reel', module: 'Content' },
+          { wk: 'Week 3', task: 'Activate WhatsApp COD confirmation to keep RTO < 8%', module: 'Ops' },
+          { wk: 'Week 4', task: 'Audit Order-1 CM2 & trigger Day-30 refill reminder flow', module: 'CFO' },
+        ],
+        asmr: [
+          { wk: 'Week 1', task: `Shoot 5 macro 360° swivel & magnetic drop-in clips (${budget})`, module: 'Content' },
+          { wk: 'Week 2', task: 'Test 3 hooks (Click Sound vs 40°C Heat vs Pocket Dump)', module: 'Content' },
+          { wk: 'Week 3', task: 'Seed 10 micro EDC/design creators in Delhi NCR & BLR', module: 'Growth' },
+          { wk: 'Week 4', task: 'Boost top >35% hook-rate Reel to Scent Quiz landing page', module: 'Growth' },
+        ],
+        drop02: [
+          { wk: 'Week 1', task: `Announce Top 2 Drop 02 Vote winners (${budget})`, module: 'Content' },
+          { wk: 'Week 2', task: 'Share behind-the-scenes lab formulation of winning scent', module: 'Lab' },
+          { wk: 'Week 3', task: 'Open 200-unit limited refill pre-order for case owners', module: 'Growth' },
+          { wk: 'Week 4', task: 'Measure 30-day sell-through (>=65% promotes to core)', module: 'CFO' },
+        ],
+      };
+
+      lastGeneratedCampaign = plans[focus] || plans.founding100;
+      document.getElementById('campaignPlanOutput').innerHTML = lastGeneratedCampaign.map(item => `
+        <div class="p-3 rounded-xl border hairline bg-alabaster/70 flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold uppercase text-terracotta">${item.wk} · ${item.module}</span>
+            <p class="text-xs font-semibold text-carbon mt-0.5">${escHtml(item.task)}</p>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('pushCampaignBtn').classList.remove('hidden');
+    }
+
+    function pushCampaignToTasks() {
+      if (!lastGeneratedCampaign.length) return;
+      lastGeneratedCampaign.forEach((item, idx) => {
+        state.tasks.unshift({
+          id: 'tc' + Date.now() + idx,
+          title: `[${item.wk}] ${item.task}`,
+          priority: idx === 0 ? 'P1' : 'P2',
+          module: item.module,
+          done: false,
+        });
+      });
+      saveState();
+      renderTasks();
+      showToast('4 campaign tasks pushed to Executive Cockpit');
+    }
+
+    function handleApproval(id, decision) {
+      const item = state.approvals.find(a => a.id === id);
+      if (!item) return;
+      item.status = decision;
+      const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) + ' IST';
+      state.decisionLog.unshift({ time: timeStr, action: `${decision}: ${item.title}` });
+      saveState();
+      renderApprovals();
+      showToast(`Action ${decision.toLowerCase()}`);
+    }
+
+    function renderApprovals() {
+      const pending = state.approvals.filter(a => a.status === 'Pending');
+      const wrap = document.getElementById('approvalQueueList');
+      if (pending.length === 0) {
+        wrap.innerHTML = `<div class="p-5 text-center text-xs text-sage bg-sagebg/50 border border-sage/30 rounded-xl font-semibold">All AI Co-Founder proposals reviewed.</div>`;
+      } else {
+        wrap.innerHTML = pending.map(a => `
+          <div class="p-3.5 rounded-xl border hairline bg-alabaster/60 space-y-2.5">
+            <div>
+              <h3 class="text-xs font-bold text-carbon">${escHtml(a.title)}</h3>
+              <p class="text-[11px] text-slatewarm mt-0.5">${escHtml(a.impact)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="handleApproval('${a.id}', 'Approved')" class="px-3 py-1.5 rounded-lg bg-sage text-white text-[11px] font-bold hover:opacity-90">Approve</button>
+              <button onclick="handleApproval('${a.id}', 'Deferred')" class="px-3 py-1.5 rounded-lg bg-cautionbg text-caution text-[11px] font-bold hover:opacity-90">Defer</button>
+              <button onclick="handleApproval('${a.id}', 'Rejected')" class="px-3 py-1.5 rounded-lg bg-alertbg text-terracotta text-[11px] font-bold hover:opacity-90">Reject</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('decisionLogList').innerHTML = state.decisionLog.map(l => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-stone/60">
+          <span class="font-medium text-carbon truncate">${escHtml(l.action)}</span>
+          <span class="font-mono text-[10px] text-slatewarm shrink-0">${escHtml(l.time)}</span>
+        </div>
+      `).join('');
+      updateGlobalChrome();
+    }
+
+    function toggleCadence(id) {
+      const c = state.cadence.find(x => x.id === id);
+      if (c) {
+        c.done = !c.done;
+        saveState();
+        renderCadence();
+      }
+    }
+    function renderCadence() {
+      document.getElementById('cadenceList').innerHTML = state.cadence.map(c => `
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border hairline ${c.done ? 'bg-sagebg/40 border-sage/30' : 'bg-alabaster/60'} cursor-pointer">
+          <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleCadence('${c.id}')" class="mt-0.5 w-4 h-4 accent-sage shrink-0" />
+          <div>
+            <span class="text-[10px] font-mono font-bold uppercase text-terracotta">${escHtml(c.rhythm)}</span>
+            <p class="text-xs font-bold text-carbon ${c.done ? 'line-through opacity-70' : ''}">${escHtml(c.title)}</p>
+            <p class="text-[11px] text-slatewarm mt-0.5">${escHtml(c.desc)}</p>
+          </div>
+        </label>
+      `).join('');
+    }
+
+    function copyContextForGemini() {
+      const b = getBudgetTotals();
+      const openTasks = state.tasks.filter(t => !t.done).map(t => `- [${t.priority}/${t.module}] ${t.title}`).join('\n');
+      const protos = state.prototypes.map(p => `- ${p.code} ${p.name}: ${p.status} (${p.note || p.cue})`).join('\n');
+      const md = `# TVAQ Founder OS — Live Snapshot\n- **Phase:** ${state.phase}\n- **Budget:** Used ${fmtINR(b.used)} / Cap ${fmtINR(b.cap)} (Remaining: ${fmtINR(b.remaining)})\n- **Founding 100:** ${state.founding100}/100 | **Quiz Completions:** ${state.quizCompletions}\n\n## Prototypes\n${protos}\n\n## Open Tasks\n${openTasks || '- None'}\n\nPlease act as my TVAQ AI Co-Founder and advise on our next 3 highest-leverage moves.`;
+      copyTextToClipboard(md, 'Live Markdown context copied for Gemini');
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    function renderAll() {
+      renderTasks();
+      renderRisks();
+      renderRoadmap();
+      renderPrototypes();
+      renderVoteBoard();
+      renderGates();
+      renderContent();
+      generateScript();
+      renderLedger();
+      renderSkuTable();
+      runAiAdvisor();
+      renderApprovals();
+      renderCadence();
+      updateGlobalChrome();
+    }
+
+    window.onload = function () {
+      updateISTClock();
+      setInterval(updateISTClock, 1000);
+      renderAll();
+      switchView(state.activeView || 'cockpit');
+    };
+  </script>
+</body>
+</html>
